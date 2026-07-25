@@ -2,767 +2,1133 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Shre Keyboard — the AI voice keyboard for Android</title>
-<meta name="description" content="Shre Keyboard turns speech into clean, punctuated text in 50+ languages — on-device recognition first, AI cleanup on top, and no collection of what you type. Android 8.0+, iOS in preparation.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f8f9">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c1219">
-<link rel="canonical" href="https://rapidinfosoft.github.io/shre-keyboard-releases/">
-<meta property="og:title" content="Shre Keyboard — a keyboard you can talk to">
-<meta property="og:description" content="Speech to clean text in 50+ languages. On-device first, AI cleanup on top, no keystroke collection. Free APK for Android 8.0+.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shre Keyboard — A keyboard you can talk to</title>
+<meta name="description" content="Shre Keyboard — a voice + typing AI keyboard. Speak naturally in any app; get clean, punctuated text in 50+ languages. Private beta.">
+<meta property="og:title" content="Shre Keyboard — A keyboard you can talk to">
+<meta property="og:description" content="A voice + typing AI keyboard. Speak naturally in any app; get clean, punctuated text in 50+ languages. Private beta.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://rapidinfosoft.github.io/shre-keyboard-releases/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%230e6a5e'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='32' font-weight='700' fill='%23eafffa' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+<meta property="og:site_name" content="Shre Keyboard">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Shre Keyboard — A keyboard you can talk to">
+<meta name="twitter:description" content="A voice + typing AI keyboard. Speak naturally in any app; get clean, punctuated text in 50+ languages. Private beta.">
+<meta name="theme-color" content="#faf5f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#100c0d" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='%23a81a38'/%3E%3Crect x='3' y='3' width='58' height='54' rx='14' fill='%23cc1f41'/%3E%3Ctext x='32' y='43' font-family='Arial,Helvetica,sans-serif' font-size='34' font-weight='700' fill='%23fff' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
 <script>
-  // Runs before paint: theme + JS flag, no flash.
-  (function () {
-    var d = document.documentElement;
-    d.classList.add('js');
-    try {
-      var t = localStorage.getItem('shre-theme');
-      if (t === 'light' || t === 'dark') d.setAttribute('data-theme', t);
-    } catch (e) {}
-  })();
+/* Honor ?theme=light|dark or a saved localStorage "theme" by stamping data-theme
+   on <html> — the CSS override hooks already key on it; harmless if unused. */
+(function(){
+  try{
+    var t = new URLSearchParams(location.search).get("theme") || localStorage.getItem("theme");
+    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+  }catch(e){}
+})();
 </script>
 <style>
-  /* ---------- Font ---------- */
-  @font-face {
-    font-family: 'Bricolage Grotesque';
-    font-style: normal;
-    font-weight: 400 800;
-    font-display: swap;
-    src: url('fonts/bricolage-grotesque-latin.woff2') format('woff2');
-  }
+html,body{margin:0;padding:0}
+</style>
+<style>
+  /* ============================================================
+     TOKENS — every color on the page lives in these four blocks.
+     Default = light. Dark via media query. data-theme on <html>
+     (the artifact viewer's toggle) wins in BOTH directions.
+     ============================================================ */
+  .sk{
+    /* non-color primitives */
+    --sans:"Segoe UI Variable Display","Segoe UI",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+    --mono:"Cascadia Code","Cascadia Mono",Consolas,"SF Mono",ui-monospace,Menlo,monospace;
+    --ease:cubic-bezier(.22,1,.36,1);
+    --r-key:7px;
+    --opaque:#000;
 
-  /* ---------- Tokens ---------- */
-  :root {
-    --bg: hsl(192 32% 96%);
-    --surface: hsl(190 45% 99%);
-    --surface-2: hsl(192 30% 92%);
-    --ink: hsl(212 45% 11%);
-    --ink-2: hsl(212 16% 36%);
-    --line: hsl(200 22% 85%);
-    --action: hsl(174 75% 24%);
-    --action-hover: hsl(174 80% 19%);
-    --action-ink: hsl(180 40% 98%);
-    --accent: hsl(186 85% 33%);
-    --ring: hsl(174 75% 30% / .38);
-    --shadow-1: 0 1px 2px hsl(210 40% 15% / .06), 0 4px 14px hsl(210 40% 15% / .07);
-    --shadow-2: 0 2px 6px hsl(210 45% 12% / .08), 0 18px 48px hsl(210 45% 12% / .14);
-    /* inverted band scope (same in both themes) */
-    --band-bg: hsl(211 42% 9%);
-    --band-surface: hsl(210 34% 13%);
-    --band-ink: hsl(190 35% 94%);
-    --band-ink-2: hsl(202 16% 66%);
-    --band-line: hsl(207 26% 22%);
-    --band-accent: hsl(172 70% 52%);
-    --display: 'Bricolage Grotesque', 'Avenir Next', Seravek, Georgia, serif;
-    --body: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    --r-s: 10px; --r-m: 16px; --r-l: 24px;
+    /* phone cocoon — deliberately dark in BOTH themes (product shot) */
+    --ph-frame-hi:hsl(345 10% 16%);
+    --ph-frame-lo:hsl(345 12% 8%);
+    --ph-frame-bd:hsl(344 9% 24%);
+    --ph-screen:hsl(345 16% 5%);
+    --ph-screen-bd:hsl(345 12% 12%);
+    --ph-ink:hsl(340 25% 95%);
+    --ph-ink-2:hsl(342 8% 66%);
+    --ph-line-0:hsl(345 12% 10%);
+    --ph-line:hsl(345 10% 18%);
+    --ph-line-2:hsl(345 10% 26%);
+    --ph-panel:hsl(344 13% 10%);
+    --ph-kb:hsl(345 11% 10%);
+    --ph-key-hi:hsl(345 9% 17%);
+    --ph-key-lo:hsl(345 9% 14%);
+    --ph-key-edge:hsl(345 14% 6%);
+    --ph-key-ink:hsl(342 12% 82%);
+    --ph-mod-hi:hsl(345 9% 13%);
+    --ph-mod-lo:hsl(345 9% 11%);
+    --ph-mic-hi:hsl(348 65% 50%);
+    --ph-mic-lo:hsl(348 74% 42%);
+    --ph-mic-glow:hsl(348 78% 55% / .8);
+    --ph-notch:hsl(345 14% 3%);
+    --ph-coral:hsl(18 85% 62%);
+    --ph-accent:hsl(350 90% 75%);
+    --ph-brand:hsl(348 78% 59%);
+    --ph-brand-strong:hsl(348 74% 46%);
+    --ph-sweep:hsl(348 78% 59% / .2);
+    --wave-a:hsl(348 78% 59%);
+    --wave-b:hsl(18 85% 62%);
+    --on-brand:#fff;
+
+    /* brand-crimson keycap (logo mark) — constant */
+    --cap-brand-hi:hsl(348 72% 56%);
+    --cap-brand-lo:hsl(348 74% 46%);
+    --cap-brand-bd:hsl(348 70% 62%);
+    --cap-brand-bd-b:hsl(348 74% 34%);
+
+    /* ---------- LIGHT (default): rose-biased porcelain ---------- */
+    --bg:hsl(345 30% 97%);
+    --bg-2:hsl(344 26% 94%);
+    --bg-3:hsl(345 20% 91%);
+    --card:hsl(0 0% 100%);
+    --inset:hsl(345 24% 96%);
+    --chip:hsl(345 26% 97.5%);
+    --line:hsl(345 15% 87%);
+    --line-2:hsl(345 12% 79%);
+    --line-3:hsl(345 12% 68%);
+    --cap-hi:hsl(0 0% 100%);
+    --cap-lo:hsl(345 18% 93%);
+    --cap-bd:hsl(345 12% 82%);
+    --cap-bd-b:hsl(345 12% 72%);
+    --cap-edge:hsl(345 15% 80%);
+    --ink:hsl(340 30% 12%);
+    --ink-2:hsl(342 10% 38%);
+    --ink-3:hsl(342 8% 42%);
+    --brand:hsl(348 72% 50%);
+    --brand-strong:hsl(348 75% 42%);
+    --brand-hover:hsl(348 76% 38%);
+    --brand-soft:hsl(345 72% 36%);
+    --brand-line:hsl(348 55% 76%);
+    --brand-tint:hsl(348 70% 96.5%);
+    --coral:hsl(18 80% 38%);
+    --coral-line:hsl(18 55% 72%);
+    --glow:hsl(348 80% 60% / .1);
+    --glow-strong:hsl(348 70% 50% / .13);
+    --aura-1:hsl(348 85% 55% / .07);
+    --aura-2:hsl(18 85% 55% / .055);
+    --aura-3:hsl(340 75% 50% / .06);
+    --shadow-c:hsl(345 40% 40% / .13);
+    --btn-hi:hsl(348 70% 70% / .5);
+    --btn-glow:hsl(348 75% 42% / .25);
+    --ghost-bg:hsl(0 0% 100% / .65);
+    --nav-bg:hsl(345 30% 97% / .82);
+    --focus:hsl(348 75% 42%);
+    --sel-bg:hsl(348 75% 42%);
+    --ph-shadow-c:hsl(345 40% 30% / .32);
+    --ph-ring:hsl(345 20% 78%);
+    --ph-glow-c:hsl(348 70% 50% / .16);
+    --scrim:hsl(340 30% 12% / .45);
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: hsl(211 38% 7%);
-      --surface: hsl(210 32% 10%);
-      --surface-2: hsl(209 27% 14%);
-      --ink: hsl(190 32% 92%);
-      --ink-2: hsl(203 15% 64%);
-      --line: hsl(208 24% 19%);
-      --action: hsl(170 68% 45%);
-      --action-hover: hsl(170 75% 55%);
-      --action-ink: hsl(211 45% 8%);
-      --accent: hsl(186 85% 55%);
-      --ring: hsl(170 70% 50% / .45);
-      --shadow-1: 0 1px 2px hsl(210 60% 3% / .5), 0 4px 14px hsl(210 60% 3% / .45);
-      --shadow-2: 0 2px 6px hsl(210 60% 3% / .55), 0 18px 48px hsl(210 60% 3% / .6);
+  @media (prefers-color-scheme:dark){
+    .sk{
+      --bg:hsl(345 16% 5.5%);
+      --bg-2:hsl(344 14% 8.5%);
+      --bg-3:hsl(344 11% 15%);
+      --card:hsl(344 13% 10.5%);
+      --inset:hsl(345 15% 6.5%);
+      --chip:hsl(344 11% 14%);
+      --line:hsl(344 10% 17%);
+      --line-2:hsl(344 9% 24%);
+      --line-3:hsl(344 9% 34%);
+      --cap-hi:hsl(344 12% 18%);
+      --cap-lo:hsl(344 12% 12%);
+      --cap-bd:hsl(344 9% 24%);
+      --cap-bd-b:hsl(344 12% 9%);
+      --cap-edge:hsl(345 14% 4%);
+      --ink:hsl(340 25% 95%);
+      --ink-2:hsl(342 9% 70%);
+      --ink-3:hsl(342 7% 58%);
+      --brand:hsl(348 80% 61%);
+      --brand-strong:hsl(348 74% 46%);
+      --brand-hover:hsl(348 76% 52%);
+      --brand-soft:hsl(350 90% 75%);
+      --brand-line:hsl(348 45% 34%);
+      --brand-tint:hsl(347 45% 12%);
+      --coral:hsl(18 85% 62%);
+      --coral-line:hsl(18 50% 34%);
+      --glow:hsl(348 80% 40% / .17);
+      --glow-strong:hsl(348 78% 40% / .12);
+      --aura-1:hsl(348 90% 45% / .17);
+      --aura-2:hsl(18 90% 50% / .11);
+      --aura-3:hsl(340 80% 42% / .13);
+      --shadow-c:hsl(345 60% 3% / .5);
+      --btn-hi:hsl(348 70% 60% / .45);
+      --btn-glow:hsl(348 78% 45% / .28);
+      --ghost-bg:hsl(345 12% 9% / .6);
+      --nav-bg:hsl(345 16% 5.5% / .78);
+      --focus:hsl(350 90% 75%);
+      --sel-bg:hsl(348 74% 46%);
+      --ph-shadow-c:hsl(345 70% 3% / .7);
+      --ph-ring:hsl(345 14% 4%);
+      --ph-glow-c:hsl(348 78% 45% / .12);
+      --scrim:hsl(345 60% 2% / .72);
     }
   }
-  :root[data-theme="light"] {
-    --bg: hsl(192 32% 96%); --surface: hsl(190 45% 99%); --surface-2: hsl(192 30% 92%);
-    --ink: hsl(212 45% 11%); --ink-2: hsl(212 16% 36%); --line: hsl(200 22% 85%);
-    --action: hsl(174 75% 24%); --action-hover: hsl(174 80% 19%); --action-ink: hsl(180 40% 98%);
-    --accent: hsl(186 85% 33%); --ring: hsl(174 75% 30% / .38);
-    --shadow-1: 0 1px 2px hsl(210 40% 15% / .06), 0 4px 14px hsl(210 40% 15% / .07);
-    --shadow-2: 0 2px 6px hsl(210 45% 12% / .08), 0 18px 48px hsl(210 45% 12% / .14);
+  /* viewer toggle stamps data-theme on <html> — must beat the media query both ways */
+  :root[data-theme="light"] .sk{
+    --bg:hsl(345 30% 97%);
+    --bg-2:hsl(344 26% 94%);
+    --bg-3:hsl(345 20% 91%);
+    --card:hsl(0 0% 100%);
+    --inset:hsl(345 24% 96%);
+    --chip:hsl(345 26% 97.5%);
+    --line:hsl(345 15% 87%);
+    --line-2:hsl(345 12% 79%);
+    --line-3:hsl(345 12% 68%);
+    --cap-hi:hsl(0 0% 100%);
+    --cap-lo:hsl(345 18% 93%);
+    --cap-bd:hsl(345 12% 82%);
+    --cap-bd-b:hsl(345 12% 72%);
+    --cap-edge:hsl(345 15% 80%);
+    --ink:hsl(340 30% 12%);
+    --ink-2:hsl(342 10% 38%);
+    --ink-3:hsl(342 8% 42%);
+    --brand:hsl(348 72% 50%);
+    --brand-strong:hsl(348 75% 42%);
+    --brand-hover:hsl(348 76% 38%);
+    --brand-soft:hsl(345 72% 36%);
+    --brand-line:hsl(348 55% 76%);
+    --brand-tint:hsl(348 70% 96.5%);
+    --coral:hsl(18 80% 38%);
+    --coral-line:hsl(18 55% 72%);
+    --glow:hsl(348 80% 60% / .1);
+    --glow-strong:hsl(348 70% 50% / .13);
+    --aura-1:hsl(348 85% 55% / .07);
+    --aura-2:hsl(18 85% 55% / .055);
+    --aura-3:hsl(340 75% 50% / .06);
+    --shadow-c:hsl(345 40% 40% / .13);
+    --btn-hi:hsl(348 70% 70% / .5);
+    --btn-glow:hsl(348 75% 42% / .25);
+    --ghost-bg:hsl(0 0% 100% / .65);
+    --nav-bg:hsl(345 30% 97% / .82);
+    --focus:hsl(348 75% 42%);
+    --sel-bg:hsl(348 75% 42%);
+    --ph-shadow-c:hsl(345 40% 30% / .32);
+    --ph-ring:hsl(345 20% 78%);
+    --ph-glow-c:hsl(348 70% 50% / .16);
+    --scrim:hsl(340 30% 12% / .45);
   }
-  :root[data-theme="dark"] {
-    --bg: hsl(211 38% 7%); --surface: hsl(210 32% 10%); --surface-2: hsl(209 27% 14%);
-    --ink: hsl(190 32% 92%); --ink-2: hsl(203 15% 64%); --line: hsl(208 24% 19%);
-    --action: hsl(170 68% 45%); --action-hover: hsl(170 75% 55%); --action-ink: hsl(211 45% 8%);
-    --accent: hsl(186 85% 55%); --ring: hsl(170 70% 50% / .45);
-    --shadow-1: 0 1px 2px hsl(210 60% 3% / .5), 0 4px 14px hsl(210 60% 3% / .45);
-    --shadow-2: 0 2px 6px hsl(210 60% 3% / .55), 0 18px 48px hsl(210 60% 3% / .6);
+  :root[data-theme="dark"] .sk{
+    --bg:hsl(345 16% 5.5%);
+    --bg-2:hsl(344 14% 8.5%);
+    --bg-3:hsl(344 11% 15%);
+    --card:hsl(344 13% 10.5%);
+    --inset:hsl(345 15% 6.5%);
+    --chip:hsl(344 11% 14%);
+    --line:hsl(344 10% 17%);
+    --line-2:hsl(344 9% 24%);
+    --line-3:hsl(344 9% 34%);
+    --cap-hi:hsl(344 12% 18%);
+    --cap-lo:hsl(344 12% 12%);
+    --cap-bd:hsl(344 9% 24%);
+    --cap-bd-b:hsl(344 12% 9%);
+    --cap-edge:hsl(345 14% 4%);
+    --ink:hsl(340 25% 95%);
+    --ink-2:hsl(342 9% 70%);
+    --ink-3:hsl(342 7% 58%);
+    --brand:hsl(348 80% 61%);
+    --brand-strong:hsl(348 74% 46%);
+    --brand-hover:hsl(348 76% 52%);
+    --brand-soft:hsl(350 90% 75%);
+    --brand-line:hsl(348 45% 34%);
+    --brand-tint:hsl(347 45% 12%);
+    --coral:hsl(18 85% 62%);
+    --coral-line:hsl(18 50% 34%);
+    --glow:hsl(348 80% 40% / .17);
+    --glow-strong:hsl(348 78% 40% / .12);
+    --aura-1:hsl(348 90% 45% / .17);
+    --aura-2:hsl(18 90% 50% / .11);
+    --aura-3:hsl(340 80% 42% / .13);
+    --shadow-c:hsl(345 60% 3% / .5);
+    --btn-hi:hsl(348 70% 60% / .45);
+    --btn-glow:hsl(348 78% 45% / .28);
+    --ghost-bg:hsl(345 12% 9% / .6);
+    --nav-bg:hsl(345 16% 5.5% / .78);
+    --focus:hsl(350 90% 75%);
+    --sel-bg:hsl(348 74% 46%);
+    --ph-shadow-c:hsl(345 70% 3% / .7);
+    --ph-ring:hsl(345 14% 4%);
+    --ph-glow-c:hsl(348 78% 45% / .12);
+    --scrim:hsl(345 60% 2% / .72);
   }
 
-  /* ---------- Base ---------- */
-  *, *::before, *::after { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--body);
-    font-size: 1.0625rem;
-    line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-    overflow-x: clip;
+  /* ============================================================ */
+  .sk{
+    font-family:var(--sans);
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.55;
+    overflow-x:clip;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
   }
-  ::selection { background: var(--action); color: var(--action-ink); }
-  img, svg { max-width: 100%; }
-  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-  a:hover { color: var(--action-hover); }
-  :focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-radius: 6px; }
+  .sk *,.sk *::before,.sk *::after{box-sizing:border-box}
+  .sk ::selection{background:var(--sel-bg);color:var(--on-brand)}
+  .sk a{color:inherit}
+  .sk h1,.sk h2,.sk h3,.sk p,.sk ul{margin:0}
+  .sk ul{padding:0;list-style:none}
+  .sk button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  .sk :focus-visible{outline:none;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--focus);border-radius:8px}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
-  h1, h2, h3 { font-family: var(--display); font-weight: 640; line-height: 1.08; letter-spacing: -0.025em; margin: 0; text-wrap: balance; }
-  p { margin: 0; }
-  .measure { max-width: 62ch; }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
 
-  .wrap { width: min(100% - 2.5rem, 68rem); margin-inline: auto; }
-  section { padding-block: clamp(4rem, 9vw, 7.5rem); scroll-margin-top: 5rem; }
+  /* ---------- nav ---------- */
+  .nav{position:sticky;top:0;z-index:50;transition:background .3s ease,border-color .3s ease,backdrop-filter .3s ease}
+  .nav-in{display:flex;align-items:center;gap:14px;padding:18px 0;transition:padding .3s ease}
+  .nav.scrolled{background:var(--nav-bg);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .nav.scrolled .nav-in{padding:11px 0}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em;text-decoration:none;user-select:none}
+  .keycap{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:30px;height:30px;border-radius:var(--r-key);
+    background:linear-gradient(180deg,var(--cap-hi),var(--cap-lo));
+    border:1px solid var(--cap-bd);border-bottom-color:var(--cap-bd-b);
+    box-shadow:0 2px 0 var(--cap-edge),0 6px 14px var(--shadow-c);
+    font-weight:700;font-size:14px;flex:none;
+  }
+  .keycap.brand{background:linear-gradient(180deg,var(--cap-brand-hi),var(--cap-brand-lo));border-color:var(--cap-brand-bd);border-bottom-color:var(--cap-brand-bd-b);color:var(--on-brand)}
+  .beta-pill{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--brand-soft);border:1px solid var(--brand-line);border-radius:99px;padding:4px 11px;white-space:nowrap}
+  .nav-cta{margin-left:auto}
 
-  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  .skip-link { position: absolute; left: 1rem; top: -3rem; z-index: 100; background: var(--action); color: var(--action-ink); padding: .6rem 1rem; border-radius: var(--r-s); transition: top .15s ease-out; }
-  .skip-link:focus { top: 1rem; }
+  /* ---------- buttons ---------- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:600;font-size:16px;line-height:1;border-radius:12px;padding:15px 24px;text-decoration:none;transition:transform .15s ease,background .15s ease,border-color .15s ease,box-shadow .15s ease;user-select:none}
+  .btn:active{transform:scale(.97)}
+  .btn-primary{background:var(--brand-strong);color:var(--on-brand);box-shadow:0 1px 0 var(--btn-hi) inset,0 10px 30px var(--btn-glow)}
+  .btn-ghost{border:1px solid var(--line-2);background:var(--ghost-bg);color:var(--ink)}
+  .btn-sm{padding:10px 16px;font-size:14px;border-radius:10px}
+  @media (hover:hover){
+    .btn-primary:hover{background:var(--brand-hover);transform:translateY(-1px)}
+    .btn-ghost:hover{border-color:var(--line-3);background:var(--bg-3);transform:translateY(-1px)}
+  }
 
-  /* ---------- Buttons ---------- */
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
-    min-height: 48px; padding: .8rem 1.5rem;
-    border-radius: 999px; border: 1px solid transparent;
-    font: 600 1.0625rem/1.2 var(--body);
-    text-decoration: none; cursor: pointer;
-    user-select: none; -webkit-tap-highlight-color: transparent;
-    transition: transform .12s ease-out, background-color .15s ease-out, border-color .15s ease-out, box-shadow .15s ease-out;
-  }
-  .btn:active { transform: scale(.97); }
-  .btn-primary { background: var(--action); color: var(--action-ink); box-shadow: var(--shadow-1); }
-  .btn-primary:hover { color: var(--action-ink); }
-  @media (hover: hover) {
-    .btn-primary:hover { background: var(--action-hover); box-shadow: var(--shadow-2); }
-    .btn-ghost:hover { border-color: var(--ink-2); }
-  }
-  .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  /* ---------- ambient aura (transform-only drift, static blur) ---------- */
+  .aura{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+  .aura i{position:absolute;display:block;border-radius:50%;filter:blur(70px);will-change:transform}
+  .aura .a1{width:52vw;height:52vw;max-width:720px;max-height:720px;min-width:280px;min-height:280px;left:-8%;top:-24%;background:radial-gradient(circle,var(--aura-1),transparent 65%);animation:drift1 32s ease-in-out infinite alternate}
+  .aura .a2{width:44vw;height:44vw;max-width:620px;max-height:620px;min-width:240px;min-height:240px;right:-12%;top:-8%;background:radial-gradient(circle,var(--aura-2),transparent 65%);animation:drift2 38s ease-in-out infinite alternate}
+  .aura .a3{width:38vw;height:38vw;max-width:540px;max-height:540px;min-width:220px;min-height:220px;left:32%;bottom:-34%;background:radial-gradient(circle,var(--aura-3),transparent 65%);animation:drift3 27s ease-in-out infinite alternate}
+  .aura.soft i{opacity:.55}
+  @keyframes drift1{from{transform:translate3d(-6%,-4%,0) scale(1)}to{transform:translate3d(10%,9%,0) scale(1.15)}}
+  @keyframes drift2{from{transform:translate3d(6%,10%,0) scale(1.08)}to{transform:translate3d(-11%,-6%,0) scale(.94)}}
+  @keyframes drift3{from{transform:translate3d(0,6%,0) scale(.92)}to{transform:translate3d(5%,-9%,0) scale(1.1)}}
+  .has-aura>.wrap{position:relative;z-index:1}
 
-  /* ---------- Header ---------- */
-  .site-header {
-    position: sticky; top: 0; z-index: 50;
-    background: color-mix(in hsl, var(--bg) 78%, transparent);
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid transparent;
-    transition: border-color .2s ease-out;
-  }
-  .site-header.scrolled { border-bottom-color: var(--line); }
-  .nav { display: flex; align-items: center; gap: 1rem; min-height: 64px; }
-  .brand { display: inline-flex; align-items: center; gap: .6rem; font-family: var(--display); font-weight: 680; font-size: 1.14rem; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
-  .brand-mark {
-    display: grid; place-items: center; width: 34px; height: 34px; flex: none;
-    border-radius: 10px; background: var(--action); color: var(--action-ink);
-    font-family: var(--display); font-weight: 700; font-size: 1.05rem;
-    box-shadow: inset 0 -2px 0 hsl(0 0% 0% / .18);
-  }
-  .nav-links { display: none; gap: 1.4rem; margin-inline: auto; }
-  .nav-links a { color: var(--ink-2); text-decoration: none; font-size: .95rem; font-weight: 500; padding: .35rem .1rem; }
-  @media (hover: hover) { .nav-links a:hover { color: var(--ink); } }
-  .nav-cta { margin-left: auto; display: inline-flex; align-items: center; gap: .5rem; }
-  .nav-cta .btn { display: none; min-height: 44px; padding: .55rem 1.1rem; font-size: .95rem; }
-  @media (min-width: 440px) { .nav-cta .btn { display: inline-flex; } }
-  @media (min-width: 760px) {
-    .nav-links { display: flex; }
-    .nav-cta { margin-left: 0; }
-  }
-  .theme-toggle {
-    display: grid; place-items: center; width: 44px; height: 44px;
-    border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-2);
-    cursor: pointer; -webkit-tap-highlight-color: transparent;
-  }
-  @media (hover: hover) { .theme-toggle:hover { color: var(--ink); border-color: var(--ink-2); } }
-  .theme-toggle .moon { display: none; }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme]) .theme-toggle .sun { display: none; }
-    :root:not([data-theme]) .theme-toggle .moon { display: block; }
-  }
-  :root[data-theme="dark"] .theme-toggle .sun { display: none; }
-  :root[data-theme="dark"] .theme-toggle .moon { display: block; }
-  :root[data-theme="light"] .theme-toggle .sun { display: block; }
-  :root[data-theme="light"] .theme-toggle .moon { display: none; }
+  /* ---------- hero ---------- */
+  .hero{position:relative;padding:clamp(48px,7vw,96px) 0 clamp(64px,8vw,120px)}
+  .hero-grid{position:relative;z-index:1;display:grid;gap:56px;align-items:center}
+  @media (min-width:960px){.hero-grid{grid-template-columns:1.05fr .95fr;gap:32px}}
+  .hero h1{font-size:clamp(2.7rem,7.2vw,4.7rem);line-height:1.04;letter-spacing:-.035em;font-weight:800}
+  .hero h1 .talk{color:var(--brand)}
+  .hero-sub{margin-top:22px;font-size:clamp(1.05rem,1.6vw,1.25rem);color:var(--ink-2);max-width:34rem}
+  .hero-sub strong{color:var(--ink);font-weight:600}
+  .hero-ctas{margin-top:34px;display:flex;flex-wrap:wrap;gap:14px}
+  .hero-note{margin-top:16px;font-family:var(--mono);font-size:13px;color:var(--ink-3)}
+  .hr{opacity:0;transform:translateY(18px);animation:rise .7s var(--ease) forwards}
+  .hr2{animation-delay:.12s}.hr3{animation-delay:.24s}.hr4{animation-delay:.34s}.hr5{animation-delay:.5s}
+  @keyframes rise{to{opacity:1;transform:none}}
 
-  /* ---------- Hero ---------- */
-  .hero { padding-block: clamp(2.2rem, 6vw, 6rem) clamp(3.5rem, 8vw, 6.5rem); }
-  .hero-grid { display: grid; gap: 2.8rem; align-items: center; }
-  @media (min-width: 900px) { .hero-grid { grid-template-columns: 1.04fr .96fr; gap: 3.5rem; } }
-  .eyebrow {
-    display: inline-flex; align-items: center; gap: .5rem;
-    font-size: .82rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-    color: var(--accent); margin-bottom: 1.1rem;
+  /* ---------- phone mockup (stays dark in both themes) ---------- */
+  .phone-slot{display:flex;justify-content:center}
+  .phone{
+    width:min(320px,84vw);border-radius:44px;padding:10px;flex:none;
+    background:linear-gradient(180deg,var(--ph-frame-hi),var(--ph-frame-lo));
+    border:1px solid var(--ph-frame-bd);
+    box-shadow:0 40px 90px var(--ph-shadow-c),0 0 0 1px var(--ph-ring),0 20px 70px var(--ph-glow-c);
   }
-  .eyebrow::before { content: ""; width: 22px; height: 2px; background: var(--accent); border-radius: 2px; }
-  .hero h1 { font-size: clamp(2.45rem, 6.4vw, 4.4rem); font-weight: 700; letter-spacing: -0.035em; }
-  .hero .lede { margin-top: 1.15rem; font-size: clamp(1.06rem, 1.4vw, 1.22rem); color: var(--ink-2); max-width: 34em; }
-  .hero-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-top: 1.7rem; }
-  .ios-pill {
-    display: inline-flex; align-items: center; gap: .5rem;
-    min-height: 44px; padding: .55rem 1.05rem; border-radius: 999px;
-    border: 1px dashed var(--line); color: var(--ink-2); font-size: .92rem; font-weight: 500;
-  }
-  .ios-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
-  .hero-meta { margin-top: 1.05rem; font-size: .9rem; color: var(--ink-2); }
-  .hero-meta a { color: inherit; }
+  .screen{background:var(--ph-screen);color:var(--ph-ink);border-radius:35px;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--ph-screen-bd)}
+  .statusbar{display:flex;align-items:center;justify-content:space-between;padding:12px 22px 4px;font-size:12px;font-weight:600;color:var(--ph-ink-2)}
+  .notch{width:74px;height:20px;border-radius:99px;background:var(--ph-notch);margin:0 auto}
+  .sb-ico{display:flex;gap:5px;align-items:center}
+  .sb-ico i{display:block;width:14px;height:8px;border:1px solid var(--ph-ink-2);border-radius:2px;opacity:.75}
+  .sb-ico b{display:block;width:4px;height:8px;background:var(--ph-ink-2);border-radius:1px;opacity:.75}
+  .app-head{display:flex;align-items:center;gap:9px;padding:14px 18px 8px;font-size:13px;font-weight:600;color:var(--ph-ink-2)}
+  .app-head .dot{width:7px;height:7px;border-radius:99px;background:var(--ph-coral)}
 
-  /* ---------- Stylized keyboard visual ---------- */
-  .kb-stage { position: relative; }
-  .kb {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-l);
-    padding: clamp(.9rem, 2.4vw, 1.35rem);
-    box-shadow: var(--shadow-2);
-  }
-  @media (min-width: 900px) { .kb { transform: rotate(-1.6deg); } }
-  .kb-toolbar { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
-  .kb-chip {
-    display: inline-flex; align-items: center; gap: .35rem;
-    padding: .32rem .7rem; border-radius: 999px;
-    background: var(--surface-2); color: var(--ink-2);
-    font-size: .8rem; font-weight: 600;
-  }
-  .kb-chip.active { background: var(--action); color: var(--action-ink); }
-  .kb-chip svg { width: 14px; height: 14px; }
-  .kb-badge { margin-left: auto; font-size: .74rem; font-weight: 600; letter-spacing: .04em; color: var(--accent); text-transform: uppercase; }
-  .kb-transcript { margin-top: 1rem; display: grid; gap: .55rem; }
-  .kb-raw { font-size: .92rem; color: var(--ink-2); font-style: italic; }
-  .kb-clean {
-    font-size: clamp(.98rem, 1.5vw, 1.08rem); font-weight: 550; color: var(--ink);
-    background: var(--surface-2); border-left: 3px solid var(--action);
-    padding: .65rem .85rem; border-radius: 0 var(--r-s) var(--r-s) 0;
-  }
-  .kb-wave { display: flex; align-items: center; gap: 3px; height: 34px; margin-top: 1rem; }
-  .kb-wave span {
-    flex: 1; min-width: 2px; border-radius: 3px;
-    background: linear-gradient(180deg, var(--accent), var(--action));
-    height: calc(12% + var(--h) * 0.82%);
-    transform-origin: center;
-  }
-  .js .kb-wave.playing span { animation: wave 1.15s ease-in-out calc(var(--i) * -.09s) infinite alternate; }
-  @keyframes wave { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
-  .kb-keys { display: grid; gap: 6px; margin-top: 1.1rem; }
-  .kb-row { display: flex; gap: 6px; }
-  .kb-key { height: clamp(26px, 5.5vw, 34px); flex: 1; border-radius: 7px; background: var(--surface-2); box-shadow: inset 0 -2px 0 hsl(210 40% 20% / .08); }
-  .kb-key.wide { flex: 2.2; }
-  .kb-key.space { flex: 5; }
-  .kb-key.mic { background: var(--action); flex: 1.35; display: grid; place-items: center; color: var(--action-ink); }
-  .kb-key.mic svg { width: 15px; height: 15px; }
-  .kb-caption { margin-top: .8rem; font-size: .78rem; color: var(--ink-2); text-align: center; }
+  .demo-stage{position:relative;height:198px;margin:2px 18px 8px}
+  .ph{position:absolute;inset:0;opacity:0;transform:translateY(12px);transition:opacity .45s ease,transform .5s var(--ease);pointer-events:none}
+  .stage-listen .ph-raw,.stage-clean .ph-clean,.stage-tasks .ph-tasks{opacity:1;transform:none}
+  .stage-clean .ph-raw{opacity:0;transform:translateY(-10px)}
 
-  /* ---------- Section headers ---------- */
-  .sec-head h2 { font-size: clamp(1.75rem, 3.6vw, 2.7rem); }
-  .sec-head .sub { margin-top: .9rem; color: var(--ink-2); font-size: clamp(1rem, 1.3vw, 1.13rem); max-width: 58ch; }
+  .ph-raw{font-family:var(--mono);font-size:14.5px;line-height:1.65;color:var(--ph-ink-2)}
+  .ph-raw .w{opacity:0;animation:wIn .25s ease forwards}
+  @keyframes wIn{to{opacity:1}}
+  .caret{display:inline-block;width:2px;height:1.05em;background:var(--ph-brand);vertical-align:-2px;margin-left:2px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
 
-  /* ---------- Privacy ---------- */
-  .privacy-grid { display: grid; gap: 2.6rem; margin-top: 2.6rem; }
-  @media (min-width: 900px) { .privacy-grid { grid-template-columns: 1fr 1fr; column-gap: 4rem; } }
-  .fact-list { display: grid; gap: 1.1rem; margin: 0; padding: 0; list-style: none; }
-  .fact { display: flex; gap: .9rem; align-items: flex-start; }
-  .fact svg { width: 22px; height: 22px; flex: none; color: var(--action); margin-top: .18rem; }
-  .fact b { display: block; font-weight: 650; }
-  .fact span { color: var(--ink-2); font-size: .97rem; }
-  .policy-card {
-    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m);
-    padding: 1.4rem 1.5rem; box-shadow: var(--shadow-1);
-    align-self: start;
-  }
-  .policy-card p { color: var(--ink-2); font-size: .97rem; margin-top: .5rem; }
-  .policy-card .btn { margin-top: 1.1rem; }
-  .policy-card h3 { font-size: 1.2rem; }
+  .clean-wrap{position:relative;overflow:hidden;border-radius:10px}
+  .clean-wrap::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,var(--ph-sweep),transparent 70%);transform:translateX(-130%);pointer-events:none}
+  .stage-clean .clean-wrap::after{animation:sweep .9s .2s ease-out forwards}
+  @keyframes sweep{to{transform:translateX(130%)}}
+  .ph-clean p{font-size:15.5px;line-height:1.55;font-weight:500;padding:2px}
 
-  /* ---------- Features ---------- */
-  .feat-grid { display: grid; gap: 1rem; margin-top: 2.6rem; }
-  @media (min-width: 700px) { .feat-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 980px) { .feat-grid { grid-template-columns: repeat(3, 1fr); } }
-  .feat {
-    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m);
-    padding: 1.35rem 1.4rem 1.5rem;
-    transition: transform .18s ease-out, box-shadow .18s ease-out, border-color .18s ease-out;
-  }
-  @media (hover: hover) { .feat:hover { transform: translateY(-3px); box-shadow: var(--shadow-1); border-color: var(--ink-2); } }
-  .feat.featured { grid-column: 1 / -1; display: grid; gap: 1.2rem; align-items: center; background: linear-gradient(135deg, var(--surface), var(--surface-2)); }
-  @media (min-width: 700px) { .feat.featured { grid-template-columns: 1.2fr .8fr; padding: 1.9rem 2rem; } }
-  .feat svg.icon { width: 26px; height: 26px; color: var(--action); }
-  .feat h3 { font-size: 1.17rem; margin-top: .8rem; }
-  .feat.featured h3 { font-size: clamp(1.35rem, 2.3vw, 1.7rem); }
-  .feat p { margin-top: .5rem; color: var(--ink-2); font-size: .97rem; }
-  .lang-cloud { display: flex; flex-wrap: wrap; gap: .4rem; }
-  .lang-cloud span { padding: .3rem .7rem; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: .82rem; color: var(--ink-2); font-weight: 550; }
+  .task-card{background:var(--ph-panel);border:1px solid var(--ph-line);border-radius:14px;padding:13px 14px}
+  .task-card h4{margin:0 0 9px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ph-accent);font-weight:600}
+  .task{display:flex;align-items:flex-start;gap:10px;padding:6px 0;font-size:14px}
+  .task .box{flex:none;width:18px;height:18px;margin-top:1px;border:1.5px solid var(--ph-line-2);border-radius:6px;position:relative;transition:background .25s ease,border-color .25s ease}
+  .task .box::after{content:"";position:absolute;left:5px;top:2px;width:5px;height:9px;border:solid var(--on-brand);border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:transform .25s var(--ease)}
+  .task.done .box{background:var(--ph-brand-strong);border-color:var(--ph-brand-strong)}
+  .task.done .box::after{transform:rotate(45deg) scale(1)}
+  .task small{display:block;color:var(--ph-ink-2);font-size:12px}
 
-  /* ---------- Voice engine band (inverted) ---------- */
-  .band { background: var(--band-bg); color: var(--band-ink); }
-  .band .sec-head h2 { color: var(--band-ink); }
-  .band .sec-head .sub { color: var(--band-ink-2); }
-  .band ::selection { background: var(--band-accent); color: var(--band-bg); }
-  .tiers { display: grid; gap: 1rem; margin-top: 3rem; counter-reset: tier; }
-  @media (min-width: 860px) {
-    .tiers { grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
-    .tier:nth-child(2) { margin-top: 1.6rem; }
-    .tier:nth-child(3) { margin-top: 3.2rem; }
-  }
-  .tier {
-    position: relative;
-    background: var(--band-surface); border: 1px solid var(--band-line); border-radius: var(--r-m);
-    padding: 1.5rem 1.5rem 1.6rem;
-  }
-  .tier::before {
-    counter-increment: tier; content: "Tier " counter(tier);
-    display: inline-block; font-size: .74rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
-    color: var(--band-accent); border: 1px solid var(--band-line); border-radius: 999px; padding: .28rem .7rem;
-  }
-  .tier h3 { font-size: 1.28rem; margin-top: .95rem; }
-  .tier .lat { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 4vw, 2.7rem); letter-spacing: -0.03em; margin-top: .7rem; color: var(--band-accent); font-variant-numeric: tabular-nums; }
-  .tier .lat small { font-size: .95rem; font-weight: 500; color: var(--band-ink-2); letter-spacing: 0; margin-left: .25rem; }
-  .tier p { margin-top: .55rem; color: var(--band-ink-2); font-size: .96rem; }
-  .tier ul { margin: .9rem 0 0; padding: 0; list-style: none; display: grid; gap: .35rem; font-size: .9rem; color: var(--band-ink-2); }
-  .tier li::before { content: "— "; color: var(--band-accent); }
-  .band-note { margin-top: 2.2rem; color: var(--band-ink-2); font-size: .95rem; max-width: 60ch; }
-  .band-note b { color: var(--band-ink); }
+  .wave-strip{display:flex;align-items:center;gap:11px;padding:9px 16px;border-top:1px solid var(--ph-line-0)}
+  .mic-btn{flex:none;width:38px;height:38px;border-radius:99px;background:var(--ph-brand-strong);display:flex;align-items:center;justify-content:center;color:var(--on-brand);position:relative}
+  .mic-btn::before{content:"";position:absolute;inset:0;border-radius:99px;border:2px solid var(--ph-brand);opacity:0}
+  .listening .mic-btn::before{animation:pulse 1.6s ease-out infinite}
+  @keyframes pulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.75);opacity:0}}
+  .mic-ico{position:relative;width:14px;height:19px;display:inline-block}
+  .mic-ico::before{content:"";position:absolute;left:50%;transform:translateX(-50%);top:0;width:8px;height:12px;border-radius:4px;background:currentColor}
+  .mic-ico::after{content:"";position:absolute;left:50%;transform:translateX(-50%);top:5px;width:14px;height:9px;border:2px solid currentColor;border-top:none;border-radius:0 0 9px 9px}
+  .wave-strip canvas{flex:1 1 0;min-width:0;height:34px;display:block}
+  .wave-label{font-family:var(--mono);font-size:11px;color:var(--ph-ink-2);flex:none;min-width:64px;text-align:right;transition:color .3s}
+  .listening .wave-label{color:var(--ph-accent)}
 
-  /* ---------- Install ---------- */
-  .steps { margin: 2.6rem 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 1.6rem; }
-  .step { display: grid; grid-template-columns: 44px 1fr; gap: 1rem; align-items: start; }
-  .step::before {
-    counter-increment: step; content: counter(step);
-    display: grid; place-items: center; width: 44px; height: 44px;
-    border-radius: 50%; background: var(--surface); border: 1px solid var(--line);
-    font-family: var(--display); font-weight: 700; font-size: 1.15rem; color: var(--action);
-  }
-  .step h3 { font-size: 1.22rem; padding-top: .45rem; }
-  .step p { margin-top: .45rem; color: var(--ink-2); }
-  .step .btn { margin-top: .9rem; }
-  .device-cards { display: grid; gap: .9rem; margin-top: 1rem; }
-  @media (min-width: 760px) { .device-cards { grid-template-columns: 1fr 1fr; } }
-  .device-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); padding: 1.1rem 1.2rem; }
-  .device-card h4 { margin: 0; font-size: .98rem; font-weight: 650; }
-  .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .2rem; margin-top: .7rem; }
-  .crumbs span { background: var(--surface-2); border-radius: 7px; padding: .28rem .55rem; font-size: .85rem; color: var(--ink); }
-  .crumbs i { font-style: normal; color: var(--ink-2); font-size: .8rem; }
-  .device-card p { margin-top: .7rem; font-size: .9rem; color: var(--ink-2); }
-  .ios-card {
-    margin-top: 3rem; display: grid; gap: .4rem;
-    background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r-m);
-    padding: 1.5rem 1.6rem;
-  }
-  .ios-card h3 { font-size: 1.2rem; display: flex; align-items: center; gap: .6rem; }
-  .ios-card h3 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-  .ios-card p { color: var(--ink-2); font-size: .97rem; }
+  .kb{background:var(--ph-kb);padding:8px 7px 14px;user-select:none}
+  .sugg{display:flex;justify-content:space-around;align-items:center;padding:2px 4px 9px;font-size:13px;color:var(--ph-ink-2)}
+  .sugg b{color:var(--ph-ink);font-weight:600}
+  .kb-row{display:flex;gap:5px;margin-bottom:6px}
+  .kb-row.r2{padding:0 14px}
+  .key{flex:1;height:34px;border-radius:var(--r-key);display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:500;color:var(--ph-key-ink);background:linear-gradient(180deg,var(--ph-key-hi),var(--ph-key-lo));box-shadow:0 1.5px 0 var(--ph-key-edge)}
+  .key.mod{flex:1.45;background:linear-gradient(180deg,var(--ph-mod-hi),var(--ph-mod-lo));font-size:11px;color:var(--ph-ink-2)}
+  .key.space{flex:4.2;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--ph-ink-2)}
+  .key.mic-key{flex:1.45;background:linear-gradient(180deg,var(--ph-mic-hi),var(--ph-mic-lo));color:var(--on-brand);transition:box-shadow .3s}
+  .listening .key.mic-key{box-shadow:0 0 18px var(--ph-mic-glow)}
+  .key .mic-ico{transform:scale(.7)}
 
-  /* ---------- FAQ ---------- */
-  .faq { max-width: 46rem; margin-top: 2.2rem; }
-  .faq details { border-bottom: 1px solid var(--line); }
-  .faq summary {
-    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-    padding: 1.05rem .2rem; cursor: pointer; list-style: none;
-    font-weight: 600; font-size: 1.03rem;
-    user-select: none; -webkit-tap-highlight-color: transparent;
+  /* ---------- sections ---------- */
+  .section{padding:clamp(72px,9vw,132px) 0;position:relative}
+  .section.tint{background:var(--bg-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--brand-soft);font-weight:600;display:flex;align-items:center;gap:10px}
+  .eyebrow::before{content:"";width:22px;height:1px;background:var(--brand)}
+  .section h2{margin-top:16px;font-size:clamp(1.9rem,3.8vw,2.75rem);line-height:1.12;letter-spacing:-.025em;font-weight:750}
+  .lede{margin-top:16px;color:var(--ink-2);font-size:17px;max-width:36rem}
+  .lede strong{color:var(--ink);font-weight:600}
+  .split{display:grid;gap:44px;align-items:center}
+  @media (min-width:900px){
+    .split{grid-template-columns:1fr 1fr;gap:72px}
+    .split.flip .s-copy{order:2}
+    .split.flip .s-media{order:1}
   }
-  .faq summary::-webkit-details-marker { display: none; }
-  .faq summary::after { content: "+"; font-family: var(--display); font-size: 1.3rem; color: var(--action); flex: none; transition: transform .18s ease-out; }
-  .faq details[open] summary::after { transform: rotate(45deg); }
-  .faq .a { padding: 0 .2rem 1.2rem; color: var(--ink-2); max-width: 60ch; }
 
-  /* ---------- Final CTA + footer ---------- */
-  .fin { text-align: center; }
-  .fin h2 { font-size: clamp(1.9rem, 4.4vw, 3rem); }
-  .fin .hero-ctas { justify-content: center; margin-top: 1.6rem; }
-  .fin .hero-meta { margin-top: 1rem; }
-  .site-footer { border-top: 1px solid var(--line); padding: 2.2rem 0 3rem; font-size: .92rem; color: var(--ink-2); }
-  .foot-row { display: flex; flex-wrap: wrap; gap: 1rem 1.8rem; align-items: center; }
-  .foot-row .brand { font-size: 1rem; }
-  .foot-row .brand-mark { width: 28px; height: 28px; font-size: .9rem; border-radius: 8px; }
-  .foot-links { display: flex; flex-wrap: wrap; gap: 1.2rem; margin-left: auto; }
-  .foot-links a { color: var(--ink-2); text-decoration: none; }
-  @media (hover: hover) { .foot-links a:hover { color: var(--ink); text-decoration: underline; } }
-  .foot-legal { margin-top: 1.4rem; font-size: .85rem; }
+  /* reveal */
+  .rv{opacity:0;transform:translateY(26px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:var(--d,0s)}
+  .rv.in{opacity:1;transform:none}
 
-  /* ---------- Reveal choreography ---------- */
-  .js .reveal { opacity: 0; transform: translateY(20px); transition: opacity .6s ease-out, transform .6s ease-out; }
-  .js .reveal.in { opacity: 1; transform: none; }
-  .js .hero .reveal { transition-duration: .7s; }
-  .js .hero .r1 { transition-delay: 0s; }
-  .js .hero .r2 { transition-delay: .09s; }
-  .js .hero .r3 { transition-delay: .18s; }
-  .js .hero .r4 { transition-delay: .27s; }
-  .js .hero .r5 { transition-delay: .2s; }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .js .reveal { transform: none; transition: opacity .3s ease-out; }
-    .js .kb-wave.playing span { animation: none; }
-    .btn, .feat, .theme-toggle { transition: none; }
-    .btn:active { transform: none; }
+  /* before/after card */
+  .ba{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 24px 60px var(--shadow-c)}
+  .ba-row{padding:14px 16px;border-radius:12px}
+  .ba-raw{font-family:var(--mono);font-size:14px;color:var(--ink-2);background:var(--inset);border:1px dashed var(--line-2)}
+  .ba-arrow{display:flex;align-items:center;gap:10px;margin:13px 4px;font-family:var(--mono);font-size:12px;color:var(--brand-soft);letter-spacing:.08em}
+  .ba-arrow::before,.ba-arrow::after{content:"";flex:1;height:1px;background:var(--line-2)}
+  .ba-clean{font-size:15.5px;font-weight:500;background:var(--chip);border:1px solid var(--line-2)}
+  .modes{margin-top:34px;display:grid;gap:10px}
+  .mode{display:flex;gap:14px;align-items:flex-start;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--ghost-bg);transition:border-color .2s}
+  @media (hover:hover){.mode:hover{border-color:var(--brand-line)}}
+  .mode .keycap{width:34px;height:34px;font-size:13px;color:var(--brand-soft)}
+  .mode b{display:block;font-size:15px;font-weight:650}
+  .mode span{display:block;font-size:14px;color:var(--ink-2);margin-top:2px}
+
+  /* tone demo */
+  .tone-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 24px 60px var(--shadow-c)}
+  .tone-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .tchip{font-size:13.5px;font-weight:600;padding:8px 14px;border-radius:99px;border:1px solid var(--line-2);color:var(--ink-2);transition:all .2s ease;user-select:none}
+  @media (hover:hover){.tchip:hover{border-color:var(--brand-line);color:var(--ink)}}
+  .tchip[aria-pressed="true"]{background:var(--brand-strong);border-color:var(--brand-strong);color:var(--on-brand)}
+  .tone-out{margin-top:18px;min-height:96px;display:flex;align-items:flex-start}
+  .tone-out p{font-size:16.5px;line-height:1.5;font-weight:500}
+  .tone-out p.swap{animation:toneIn .4s var(--ease)}
+  @keyframes toneIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .tone-src{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line-2);font-family:var(--mono);font-size:12.5px;color:var(--ink-2)}
+  .tone-src em{font-style:normal;color:var(--brand-soft)}
+
+  /* notes demo */
+  .note-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 24px 60px var(--shadow-c)}
+  .note-head{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+  .note-head .mic-dot{width:26px;height:26px;border-radius:99px;background:var(--brand-strong);color:var(--on-brand);display:flex;align-items:center;justify-content:center}
+  .note-head .mic-dot .mic-ico{transform:scale(.6)}
+  .tldr{margin-top:16px;padding:14px 16px;background:var(--inset);border-radius:12px;border:1px solid var(--line);font-size:14.5px}
+  .tldr b{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--brand-soft);display:block;margin-bottom:5px}
+  .ai-list{margin-top:14px;display:grid;gap:9px}
+  .ai{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--chip)}
+  .ai .what{flex:1;font-size:14px;min-width:0}
+  .ai .what small{display:block;color:var(--ink-2);font-size:12px}
+  .send-btn{flex:none;font-size:12.5px;font-weight:650;padding:8px 12px;border-radius:9px;background:var(--brand-strong);color:var(--on-brand);transition:transform .15s ease,background .15s ease;white-space:nowrap}
+  .send-btn:active{transform:scale(.95)}
+  @media (hover:hover){.send-btn:hover{background:var(--brand-hover)}}
+  .sent{flex:none;font-size:12.5px;font-weight:650;color:var(--brand-soft);display:flex;align-items:center;gap:6px;animation:toneIn .35s var(--ease);white-space:nowrap}
+  .sent::before{content:"";width:6px;height:10px;border:solid var(--brand-soft);border-width:0 2px 2px 0;transform:rotate(45deg);margin-bottom:2px}
+  .mock-note{margin-top:14px;font-family:var(--mono);font-size:11.5px;color:var(--ink-3)}
+
+  /* privacy */
+  .pv{display:flex;flex-direction:column;align-items:stretch;gap:0;max-width:760px;margin:56px auto 0}
+  @media (min-width:820px){.pv{flex-direction:row;align-items:center}}
+  .pv-phone{flex:1.2;border:1.5px solid var(--line-2);border-radius:26px;padding:22px;background:var(--card);position:relative}
+  .pv-tag{position:absolute;top:-11px;left:20px;background:var(--card);padding:0 10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-2)}
+  .pv-node{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid var(--line);border-radius:13px;background:var(--inset);font-size:14.5px;font-weight:550}
+  .pv-node small{display:block;font-weight:400;color:var(--ink-2);font-size:12.5px}
+  .pv-down{width:1px;height:22px;background:var(--line-2);margin:0 auto;position:relative}
+  .pv-down::after{content:"";position:absolute;bottom:0;left:-3.5px;border:4px solid transparent;border-top:5px solid var(--line-2)}
+  .pv-lock{margin-top:14px;display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--brand-soft)}
+  .pv-lock i{width:11px;height:9px;border-radius:2.5px;background:var(--brand-soft);position:relative;display:inline-block;margin-top:4px}
+  .pv-lock i::before{content:"";position:absolute;top:-5px;left:2px;width:7px;height:7px;border:1.5px solid var(--brand-soft);border-bottom:none;border-radius:4px 4px 0 0}
+  .wave-mini{display:inline-flex;gap:2.5px;align-items:center;height:18px}
+  .wave-mini i{width:3px;border-radius:2px;background:var(--brand)}
+  .wave-mini i:nth-child(1){height:7px}.wave-mini i:nth-child(2){height:14px}.wave-mini i:nth-child(3){height:9px}.wave-mini i:nth-child(4){height:16px}.wave-mini i:nth-child(5){height:6px}
+  .pv-bridge{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 10px;position:relative}
+  @media (min-width:820px){.pv-bridge{padding:10px 0;width:150px}}
+  .pv-bridge .chip{font-family:var(--mono);font-size:12px;color:var(--ink);background:var(--bg-3);border:1px solid var(--line-2);padding:6px 12px;border-radius:99px;white-space:nowrap;z-index:1}
+  .pv-bridge .ln{position:absolute;background:var(--line-2)}
+  @media (min-width:820px){.pv-bridge .ln{left:0;right:0;top:50%;height:1px}}
+  @media (max-width:819.9px){.pv-bridge .ln{top:0;bottom:0;left:50%;width:1px}}
+  .pv-cloud{flex:1;border:1px dashed var(--line-2);border-radius:26px;padding:22px;text-align:center}
+  .pv-cloud b{display:block;font-size:15px}
+  .pv-cloud span{display:block;margin-top:4px;font-size:13px;color:var(--ink-2)}
+  .pv-points{margin:44px auto 0;max-width:760px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:680px){.pv-points{grid-template-columns:repeat(3,1fr)}}
+  .pv-pt{border-top:1px solid var(--line);padding-top:14px;font-size:14.5px;color:var(--ink-2)}
+  .pv-pt b{display:block;color:var(--ink);font-weight:650;margin-bottom:3px;font-size:15px}
+
+  /* language marquee */
+  .lang-strip{overflow:hidden;padding:8px 0 4px;-webkit-mask-image:linear-gradient(90deg,transparent,var(--opaque) 8%,var(--opaque) 92%,transparent);mask-image:linear-gradient(90deg,transparent,var(--opaque) 8%,var(--opaque) 92%,transparent)}
+  .lang-track{display:flex;gap:12px;width:max-content;padding:6px 0}
+  .lt1{animation:slide 46s linear infinite}
+  .lt2{animation:slide 58s linear infinite reverse}
+  @keyframes slide{to{transform:translateX(-50%)}}
+  .lang-set{display:flex;gap:12px;padding-right:12px}
+  .lchip{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 15px;white-space:nowrap}
+  .lchip b{font-size:16px;font-weight:600}
+  .lchip span{font-family:var(--mono);font-size:11px;color:var(--ink-2);letter-spacing:.06em;text-transform:uppercase}
+  .translit{margin-top:44px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;font-size:17px}
+  .translit .in{font-family:var(--mono);background:var(--card);border:1px solid var(--line-2);padding:10px 16px;border-radius:12px;color:var(--ink-2)}
+  .translit .arr{color:var(--brand-soft);font-family:var(--mono);font-size:14px}
+  .translit .out{background:var(--card);border:1px solid var(--brand-line);padding:10px 16px;border-radius:12px;font-weight:600;font-size:19px}
+  .type-pts{margin:40px auto 0;max-width:820px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:680px){.type-pts{grid-template-columns:repeat(3,1fr)}}
+
+  /* polish band */
+  .polish{border:1px dashed var(--line-2);border-radius:22px;padding:clamp(26px,4vw,40px);display:flex;flex-wrap:wrap;gap:22px;align-items:center;justify-content:space-between;background:var(--ghost-bg)}
+  .soon{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--coral);border:1px solid var(--coral-line);padding:4px 11px;border-radius:99px;white-space:nowrap}
+  .polish h3{font-size:clamp(1.25rem,2.4vw,1.6rem);letter-spacing:-.015em;margin-top:12px;font-weight:700}
+  .polish p{margin-top:8px;color:var(--ink-2);font-size:15px;max-width:34rem}
+  .polish-chips{display:flex;flex-wrap:wrap;gap:9px}
+  .pchip{font-size:13.5px;padding:9px 14px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-3);color:var(--ink-2)}
+
+  /* download */
+  .dl-grid{margin-top:52px;display:grid;gap:20px}
+  @media (min-width:820px){.dl-grid{grid-template-columns:1.1fr .9fr}}
+  .dl-card{border:1px solid var(--line);border-radius:22px;padding:clamp(24px,3.5vw,36px);background:var(--card)}
+  .dl-card.primary{border-color:var(--brand-line);background:linear-gradient(180deg,var(--brand-tint),var(--card));box-shadow:0 30px 80px var(--glow-strong)}
+  .dl-card h3{font-size:21px;letter-spacing:-.01em;font-weight:700}
+  .dl-card .sub{margin-top:6px;color:var(--ink-2);font-size:15px}
+  .dl-card .btn{margin-top:22px}
+  .dl-fine{margin-top:13px;font-family:var(--mono);font-size:12.5px;color:var(--ink-3)}
+  .wl-form{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
+  .wl-form input{flex:1;min-width:200px;font:inherit;font-size:16px;color:var(--ink);background:var(--inset);border:1px solid var(--line-2);border-radius:12px;padding:14px 16px}
+  .wl-form input::placeholder{color:var(--ink-3)}
+  .wl-form input:focus-visible{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--focus)}
+  .wl-done{margin-top:22px;padding:16px 18px;border:1px solid var(--brand-line);border-radius:14px;background:var(--brand-tint);animation:toneIn .4s var(--ease)}
+  .wl-done b{display:flex;align-items:center;gap:9px;font-size:15.5px}
+  .wl-done b::before{content:"";width:7px;height:12px;border:solid var(--brand-soft);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin-bottom:3px}
+  .wl-done p{margin-top:6px;font-size:13.5px;color:var(--ink-2)}
+  .wl-done small{display:block;margin-top:8px;font-family:var(--mono);font-size:11.5px;color:var(--ink-3)}
+  .wl-err{margin-top:14px;padding:12px 14px;border:1px solid var(--coral-line);border-radius:12px;font-size:13.5px;color:var(--coral);animation:toneIn .3s var(--ease)}
+  .wl-err a{color:inherit;font-weight:600}
+  .btn:disabled{opacity:.6;pointer-events:none}
+
+  /* waitlist modal */
+  .wl-bd{position:fixed;inset:0;z-index:90;background:var(--scrim);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .25s ease}
+  .wl-bd.open{opacity:1;pointer-events:auto}
+  .wl-modal{width:min(440px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(22px,4vw,32px);box-shadow:0 40px 100px var(--shadow-c);transform:translateY(14px) scale(.98);transition:transform .3s var(--ease)}
+  .wl-bd.open .wl-modal{transform:none}
+  .wl-modal h3{font-size:20px;letter-spacing:-.01em;font-weight:700;padding-right:34px}
+  .wl-modal .sub{margin-top:7px;color:var(--ink-2);font-size:14.5px}
+  .wl-x{position:absolute;margin:0;width:32px;height:32px;border-radius:10px;border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink-2);right:18px;top:18px}
+  .wl-modal-wrap{position:relative}
+  @media (hover:hover){.wl-x:hover{color:var(--ink);border-color:var(--line-3)}}
+  @media (prefers-reduced-motion:reduce){.wl-bd,.wl-bd .wl-modal{transition:none}}
+
+  /* footer */
+  .footer{border-top:1px solid var(--line);padding:44px 0 56px}
+  .foot-in{display:flex;flex-wrap:wrap;gap:26px;align-items:center;justify-content:space-between}
+  .foot-brand{display:flex;align-items:center;gap:11px;font-weight:650}
+  .foot-brand small{display:block;font-weight:400;color:var(--ink-2);font-size:13px}
+  .foot-links{display:flex;gap:24px;font-size:14px;color:var(--ink-2)}
+  .foot-links a{text-decoration:none;transition:color .15s}
+  @media (hover:hover){.foot-links a:hover{color:var(--ink)}}
+  .foot-legal{width:100%;margin-top:6px;font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+
+  /* ---------- reduced motion ---------- */
+  @media (prefers-reduced-motion:reduce){
+    .hr{animation:none;opacity:1;transform:none}
+    .rv{transform:none;transition:opacity .4s ease}
+    .lt1,.lt2{animation:none}
+    .lang-track{flex-wrap:wrap;width:auto;justify-content:center}
+    .lang-set.dup{display:none}
+    .lang-strip{-webkit-mask-image:none;mask-image:none}
+    .aura i{animation:none}
+    .listening .mic-btn::before,.caret{animation:none}
+    .stage-clean .clean-wrap::after{animation:none}
+    .tone-out p.swap{animation:none}
+    .demo-stage{height:auto}
+    .demo-stage .ph{position:static;opacity:1;transform:none;transition:none}
+    .demo-stage .ph-raw{display:none}
+    .demo-stage .ph-clean{margin-bottom:12px}
   }
 </style>
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to content</a>
+<div class="sk">
 
-<header class="site-header" id="top">
-  <div class="wrap nav">
-    <a class="brand" href="#top" aria-label="Shre Keyboard — back to top">
-      <span class="brand-mark" aria-hidden="true">S</span>
-      Shre&nbsp;Keyboard
-    </a>
-    <nav class="nav-links" aria-label="Sections">
-      <a href="#privacy">Privacy</a>
-      <a href="#features">Features</a>
-      <a href="#voice">Voice engine</a>
-      <a href="#install">Install</a>
-    </nav>
-    <div class="nav-cta">
-      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle light and dark theme">
-        <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.4"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg>
-        <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/></svg>
-      </button>
-      <a class="btn btn-primary" href="https://github.com/RapidInfosoft/shre-keyboard-releases/releases/download/latest/shre-keyboard-latest.apk" aria-label="Download Shre Keyboard APK for Android">Get the APK</a>
+  <header class="nav" id="nav">
+    <div class="wrap nav-in">
+      <a class="logo" href="#top" aria-label="Shre Keyboard home">
+        <span class="keycap brand" aria-hidden="true">S</span>
+        <span>Shre&nbsp;Keyboard</span>
+      </a>
+      <span class="beta-pill">Private beta</span>
+      <a class="btn btn-primary btn-sm nav-cta" href="#download">Get the beta</a>
     </div>
-  </div>
-</header>
+  </header>
 
-<main id="main">
+  <main id="top">
 
-  <!-- ============ HERO ============ -->
-  <section class="hero" aria-labelledby="hero-h">
-    <div class="wrap hero-grid">
-      <div>
-        <p class="eyebrow reveal r1">Private beta &middot; Android 8.0+</p>
-        <h1 id="hero-h" class="reveal r1">A keyboard you can talk&nbsp;to.</h1>
-        <p class="lede reveal r2">Shre Keyboard turns speech into clean, punctuated text in 50+ languages — recognized on your device first, polished by AI — and it doesn&rsquo;t collect a word you type.</p>
-        <div class="hero-ctas reveal r3">
-          <a class="btn btn-primary" href="https://github.com/RapidInfosoft/shre-keyboard-releases/releases/download/latest/shre-keyboard-latest.apk" aria-label="Download Shre Keyboard APK for Android">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M4 19h16"/></svg>
-            Download for Android
-          </a>
-          <span class="ios-pill"><span class="dot" aria-hidden="true"></span>iOS &mdash; TestFlight beta in preparation</span>
+    <!-- ================= HERO ================= -->
+    <section class="hero has-aura">
+      <div class="aura" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow hr">Voice + typing · Android &amp; iOS</p>
+          <h1 class="hr hr2">A keyboard you can <span class="talk">talk</span> to.</h1>
+          <p class="hero-sub hr hr3">Speak naturally in any app. Shre turns it into <strong>clean, punctuated text</strong> in 50+ languages — and when you ask it to, it takes the next step for you. Speech recognition runs <strong>on your phone</strong>, so your voice never leaves it.</p>
+          <div class="hero-ctas hr hr4">
+            <a class="btn btn-primary" href="https://github.com/RapidInfosoft/shre-keyboard-releases/releases/download/latest/shre-keyboard-latest.apk">Download Android beta</a>
+            <button class="btn btn-ghost" type="button" data-wl-open>Join iOS waitlist</button>
+          </div>
+          <p class="hero-note hr hr4">Free during private beta · Android 8.0+ · iOS via TestFlight soon</p>
         </div>
-        <p class="hero-meta reveal r4">Direct APK from GitHub Releases &middot; installs outside Google&nbsp;Play &middot; <a href="#install">install steps below</a> &middot; <a href="https://github.com/RapidInfosoft/shre-keyboard-releases/releases/tag/latest">release notes</a></p>
-      </div>
 
-      <div class="kb-stage reveal r5">
-        <figure class="kb" role="img" aria-label="Stylized illustration of the Shre Keyboard: a toolbar with Keys, Voice, and Tone modes, a voice waveform, and rough speech being cleaned into punctuated text." style="margin:0">
-          <div class="kb-toolbar" aria-hidden="true">
-            <span class="kb-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/></svg>Keys</span>
-            <span class="kb-chip active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="9.2" y="3.5" width="5.6" height="10.5" rx="2.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.6"/></svg>Voice</span>
-            <span class="kb-chip">Aa&nbsp;Friendly</span>
-            <span class="kb-badge">On-device</span>
-          </div>
-          <div class="kb-wave" id="wave" aria-hidden="true">
-            <span style="--h:22;--i:0"></span><span style="--h:48;--i:1"></span><span style="--h:70;--i:2"></span><span style="--h:38;--i:3"></span><span style="--h:88;--i:4"></span><span style="--h:56;--i:5"></span><span style="--h:30;--i:6"></span><span style="--h:76;--i:7"></span><span style="--h:95;--i:8"></span><span style="--h:52;--i:9"></span><span style="--h:26;--i:10"></span><span style="--h:64;--i:11"></span><span style="--h:84;--i:12"></span><span style="--h:44;--i:13"></span><span style="--h:18;--i:14"></span><span style="--h:58;--i:15"></span><span style="--h:78;--i:16"></span><span style="--h:36;--i:17"></span><span style="--h:66;--i:18"></span><span style="--h:90;--i:19"></span><span style="--h:50;--i:20"></span><span style="--h:28;--i:21"></span><span style="--h:72;--i:22"></span><span style="--h:40;--i:23"></span><span style="--h:20;--i:24"></span>
-          </div>
-          <div class="kb-transcript" aria-hidden="true">
-            <p class="kb-raw">&ldquo;uh so i was thinking lets just do dinner at seven on friday&rdquo;</p>
-            <p class="kb-clean">So I was thinking — let&rsquo;s just do dinner at 7 on Friday.</p>
-          </div>
-          <div class="kb-keys" aria-hidden="true">
-            <div class="kb-row"><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div></div>
-            <div class="kb-row"><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div></div>
-            <div class="kb-row"><div class="kb-key wide"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key wide"></div></div>
-            <div class="kb-row"><div class="kb-key wide"></div><div class="kb-key space"></div><div class="kb-key mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9.2" y="3.5" width="5.6" height="10.5" rx="2.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.6"/></svg></div></div>
-          </div>
-          <figcaption class="kb-caption">Stylized representation of the beta UI — not a screenshot.</figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
+        <div class="phone-slot hr hr5">
+          <div class="phone" id="phone" aria-hidden="true">
+            <div class="screen">
+              <div class="statusbar"><span>9:41</span><span class="notch"></span><span class="sb-ico"><b></b><b style="height:6px"></b><i></i></span></div>
+              <div class="app-head"><span class="dot"></span> Quick note</div>
 
-  <!-- ============ PRIVACY ============ -->
-  <section id="privacy" aria-labelledby="privacy-h">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <h2 id="privacy-h">A keyboard sees everything you type.<br>This one is built to forget.</h2>
-        <p class="sub">Trust is the whole product in a keyboard. Here is exactly what Shre Keyboard does with your data — every statement below comes straight from the privacy policy.</p>
-      </div>
-      <div class="privacy-grid">
-        <ul class="fact-list reveal">
-          <li class="fact">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.2c0 4.6 3.2 8 7.5 9.8 4.3-1.8 7.5-5.2 7.5-9.8V6L12 3Z"/><path d="m9 12 2.2 2.2L15.4 10"/></svg>
-            <div><b>No keystroke collection.</b> <span>The app does not collect, store, or share the text you type — and runs no usage analytics or telemetry.</span></div>
-          </li>
-          <li class="fact">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>
-            <div><b>No third-party trackers.</b> <span>Zero third-party analytics, advertising, or tracking SDKs. There is nothing in the app watching you for someone else.</span></div>
-          </li>
-          <li class="fact">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.2" y="3.5" width="5.6" height="10.5" rx="2.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.6M8.5 20.6h7"/></svg>
-            <div><b>The microphone is opt-in.</b> <span>Mic permission exists only for voice typing. Decline it and the keyboard still works — audio is not recorded or stored.</span></div>
-          </li>
-          <li class="fact">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg>
-            <div><b>Encrypted in transit.</b> <span>When AI features do reach Nirlab servers, the connection is TLS-encrypted and no personally identifiable information is sent.</span></div>
-          </li>
-          <li class="fact">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v7l4.5 2.5"/><circle cx="12" cy="12" r="8.5"/></svg>
-            <div><b>Works offline.</b> <span>On-device recognition keeps typing and dictation available with no connection at all. Your personal vocabulary is learned on-device and stays there.</span></div>
-          </li>
-        </ul>
-        <div class="policy-card reveal">
-          <h3>Read it yourself</h3>
-          <p>The full privacy policy is one short page in plain English — no lawyer required. It is the document the claims on this page are held to.</p>
-          <a class="btn btn-ghost" href="https://nirlabinc.github.io/shre-keyboard/privacy-policy.html">Read the privacy policy</a>
-          <p style="margin-top:1.1rem">Questions about data handling? Write to <a href="mailto:info@rapidinfosoft.com">info@rapidinfosoft.com</a>.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ FEATURES ============ -->
-  <section id="features" aria-labelledby="features-h">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <h2 id="features-h">More than dictation.</h2>
-        <p class="sub">Voice is the front door. Behind it, the keyboard writes, rewrites, translates, and talks to your AI agents — from any app on the phone.</p>
-      </div>
-      <div class="feat-grid">
-        <article class="feat featured reveal">
-          <div>
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><rect x="9.2" y="3.5" width="5.6" height="10.5" rx="2.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.6M8.5 20.6h7"/></svg>
-            <h3>Voice-to-text that reads back like writing</h3>
-            <p>Speak naturally — with the ums, restarts, and run-ons. AI cleanup adds punctuation, casing, and structure, so what lands in the text field is the sentence you meant, not a raw transcript. Across 50+ languages.</p>
-          </div>
-          <div class="lang-cloud" aria-label="A sample of supported languages">
-            <span>English</span><span>Español</span><span>हिन्दी</span><span>ગુજરાતી</span><span>Français</span><span>Deutsch</span><span>Português</span><span>日本語</span><span>한국어</span><span>العربية</span><span>中文</span><span>+ more</span>
-          </div>
-        </article>
-        <article class="feat reveal">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 15.5 8.5m0 0 2.8-2.8a1.7 1.7 0 0 1 2.4 2.4L17.9 11m-2.4-2.5 2.4 2.5M8 5l.7 1.8L10.5 7.5l-1.8.7L8 10l-.7-1.8L5.5 7.5l1.8-.7L8 5Z"/></svg>
-          <h3>Smart Compose</h3>
-          <p>Context-aware drafting and replies. It sees the conversation you're in and writes the next message the way you would.</p>
-        </article>
-        <article class="feat reveal">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 4v-4h-1A2.5 2.5 0 0 1 4 13.5v-7Z"/></svg>
-          <h3>Ask Shre</h3>
-          <p>Talk to any Shre AI agent without leaving the app you're in. Ask a question in a text field, insert the answer.</p>
-        </article>
-        <article class="feat reveal">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.3 3.9 5.2 3.9 8.5s-1.3 6.2-3.9 8.5c-2.6-2.3-3.9-5.2-3.9-8.5s1.3-6.2 3.9-8.5Z"/></svg>
-          <h3>Auto-translate</h3>
-          <p>Speak in any language; insert in English — or any target you choose. Dictate in Hindi, send in English, mid-conversation.</p>
-        </article>
-        <article class="feat reveal">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.5A2 2 0 0 1 6.5 3.5H19.5v15H6.5a2 2 0 0 0-2 2v-15Z"/><path d="M4.5 18.5a2 2 0 0 1 2-2H19.5"/><path d="M9.5 8.5h6"/></svg>
-          <h3>Personal vocabulary</h3>
-          <p>Learns your names, brands, and jargon on-device. Private, offline, and never uploaded — it's your dictionary, on your phone.</p>
-        </article>
-        <article class="feat reveal">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7.5h10M18 7.5h2M4 16.5h2M10 16.5h10"/><circle cx="16" cy="7.5" r="2.2"/><circle cx="8" cy="16.5" r="2.2"/></svg>
-          <h3>Tone control</h3>
-          <p>One tap cycles the writing voice — Formal, Professional, Friendly, Casual. Same words in, different register out.</p>
-        </article>
-        <article class="feat reveal">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/><path d="M5 4v4h4M19 20v-4h-4"/></svg>
-          <h3>Cross-device sync</h3>
-          <p>Sign in with an email and password and your settings follow you across devices. No social login required.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ VOICE ENGINE ============ -->
-  <section id="voice" class="band" aria-labelledby="voice-h">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <h2 id="voice-h">One tap. Three engines.</h2>
-        <p class="sub">Every dictation takes the fastest engine available and falls back gracefully — speed when you have it, coverage when you need it, and on-device recognition when you have nothing at all.</p>
-      </div>
-      <div class="tiers">
-        <article class="tier reveal">
-          <h3>On-device</h3>
-          <p class="lat">~0<small>ms</small></p>
-          <p>Apple Speech and Google speech recognition, running on the phone itself. Instant partial results as you speak.</p>
-          <ul>
-            <li>50+ languages</li>
-            <li>Free, works offline</li>
-            <li>The default — most dictation never leaves this tier</li>
-          </ul>
-        </article>
-        <article class="tier reveal">
-          <h3>GPU-accelerated</h3>
-          <p class="lat">~50<small>ms</small></p>
-          <p>NVIDIA Riva running on Nirlab's own self-hosted GPU infrastructure — not a rented black box.</p>
-          <ul>
-            <li>11 languages natively</li>
-            <li>Server-grade accuracy at conversational speed</li>
-          </ul>
-        </article>
-        <article class="tier reveal">
-          <h3>Cloud fallback</h3>
-          <p class="lat">~300<small>ms</small></p>
-          <p>Whisper in the cloud, for the long tail — rare languages and hard audio the first two tiers can't cover.</p>
-          <ul>
-            <li>99+ languages</li>
-            <li>Used only when the faster tiers can't serve the request</li>
-          </ul>
-        </article>
-      </div>
-      <p class="band-note reveal"><b>Why a cascade?</b> Most voice keyboards pick one engine and make you live with its trade-offs. Shre Keyboard routes each request — so everyday dictation is instant and free, and the expensive engines only run when they actually earn their latency.</p>
-    </div>
-  </section>
-
-  <!-- ============ INSTALL ============ -->
-  <section id="install" aria-labelledby="install-h">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <h2 id="install-h">On your phone in about two minutes.</h2>
-        <p class="sub">Shre Keyboard is in private beta, so it installs as a direct APK from GitHub — no Play Store listing yet. Four steps, on the phone you're installing to.</p>
-      </div>
-      <ol class="steps">
-        <li class="step reveal">
-          <div>
-            <h3>Download the APK</h3>
-            <p>Open this page on your Android phone (8.0 or newer) and tap the button. It downloads the APK straight from this project's GitHub Releases — the only official source.</p>
-            <a class="btn btn-primary" href="https://github.com/RapidInfosoft/shre-keyboard-releases/releases/download/latest/shre-keyboard-latest.apk" aria-label="Download Shre Keyboard APK for Android">Download for Android</a>
-          </div>
-        </li>
-        <li class="step reveal">
-          <div>
-            <h3>Approve the install</h3>
-            <p>Android will ask once to let your browser <b>install unknown apps</b> — the standard prompt for any app installed outside Google Play. Allow it, then tap <b>Install</b>, and open the app once to finish setup.</p>
-          </div>
-        </li>
-        <li class="step reveal">
-          <div>
-            <h3>Enable the keyboard</h3>
-            <p>The path differs by manufacturer — these are the two most common:</p>
-            <div class="device-cards">
-              <div class="device-card">
-                <h4>Stock Android — Pixel &amp; most others</h4>
-                <div class="crumbs"><span>Settings</span><i>›</i><span>System</span><i>›</i><span>Languages &amp; input</span><i>›</i><span>On-screen keyboard</span></div>
-                <p>Open <b>Manage on-screen keyboards</b> and switch on <b>Shre Keyboard</b>.</p>
+              <div class="demo-stage stage-listen" id="demoStage">
+                <div class="ph ph-raw"><span id="rawText"></span><span class="caret"></span></div>
+                <div class="ph ph-clean">
+                  <div class="clean-wrap"><p>Remind me to call the supplier tomorrow at 10&nbsp;AM, and send Priya the updated invoice.</p></div>
+                </div>
+                <div class="ph ph-tasks">
+                  <div class="task-card">
+                    <h4>Shre found 2 actions</h4>
+                    <div class="task" id="task1"><span class="box"></span><span>Call supplier<small>Tomorrow · 10:00 AM</small></span></div>
+                    <div class="task" id="task2"><span class="box"></span><span>Send Priya the updated invoice<small>Email draft ready</small></span></div>
+                  </div>
+                </div>
               </div>
-              <div class="device-card">
-                <h4>Samsung Galaxy</h4>
-                <div class="crumbs"><span>Settings</span><i>›</i><span>General management</span><i>›</i><span>Keyboard list and default</span></div>
-                <p>Switch on <b>Shre Keyboard</b> — and set it as the default keyboard from the same screen.</p>
+
+              <div class="wave-strip">
+                <span class="mic-btn"><span class="mic-ico"></span></span>
+                <canvas id="wave" height="34"></canvas>
+                <span class="wave-label" id="waveLabel">Listening…</span>
+              </div>
+
+              <div class="kb" id="kb">
+                <div class="sugg"><span>invoices</span><b>invoice</b><span>Invoice</span></div>
               </div>
             </div>
           </div>
-        </li>
-        <li class="step reveal">
-          <div>
-            <h3>Switch and speak</h3>
-            <p>Tap any text field, use the keyboard-switcher icon (or long-press the globe key) and pick <b>Shre Keyboard</b>. Tap the mic and talk — the toolbar switches between <b>Keys</b>, <b>Voice</b>, and <b>Tone</b>.</p>
+          <p class="sr">Animated demo: spoken words appear as rough lowercase text, snap into a clean punctuated sentence, then become a checked task list.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 1 · TALK → CLEAN TEXT ================= -->
+    <section class="section">
+      <div class="wrap split">
+        <div class="s-copy">
+          <p class="eyebrow rv">Dictation</p>
+          <h2 class="rv" style="--d:.06s">Say it messy.<br>Send it clean.</h2>
+          <p class="lede rv" style="--d:.12s">Talk the way you actually talk — half-sentences, no punctuation, mid-thought corrections. Shre turns it into text you'd be happy to send, in <strong>50+ languages</strong>. And voice is only the start:</p>
+          <div class="modes">
+            <div class="mode rv" style="--d:.16s"><span class="keycap" aria-hidden="true">D</span><span><b>Dictation</b><span>Speech in, cleaned and punctuated text out.</span></span></div>
+            <div class="mode rv" style="--d:.22s"><span class="keycap" aria-hidden="true">C</span><span><b>Smart Compose</b><span>Say what you want — "tell them I'm running 10 late" — and Shre writes it in context.</span></span></div>
+            <div class="mode rv" style="--d:.28s"><span class="keycap" aria-hidden="true">A</span><span><b>Ask Shre</b><span>An AI agent inside your keyboard. Ask anything, right where you're typing.</span></span></div>
+            <div class="mode rv" style="--d:.34s"><span class="keycap" aria-hidden="true">N</span><span><b>Notes</b><span>Record a thought; get a TL;DR and action items you can hand off to Shre.</span></span></div>
           </div>
-        </li>
-      </ol>
-      <div class="ios-card reveal">
-        <h3><span class="dot" aria-hidden="true"></span>Using an iPhone?</h3>
-        <p>Shre Keyboard for iOS is built and in internal testing. A public TestFlight beta is being prepared — there's no public download link yet, and we won't put a dead button here. Write to <a href="mailto:info@rapidinfosoft.com">info@rapidinfosoft.com</a> if you want to know when it opens.</p>
+        </div>
+        <div class="s-media">
+          <div class="ba rv" style="--d:.15s">
+            <div class="ba-row ba-raw">hey just checking did the shipment go out friday also we need to fix the pricing on the diet cans before the weekend rush</div>
+            <div class="ba-arrow">shre cleans it up</div>
+            <div class="ba-row ba-clean">Hey — just checking, did the shipment go out Friday? Also, we need to fix the pricing on the diet cans before the weekend rush.</div>
+          </div>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ============ FAQ ============ -->
-  <section id="faq" aria-labelledby="faq-h">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <h2 id="faq-h">Fair questions.</h2>
+    <!-- ================= 2 · TONE ================= -->
+    <section class="section tint">
+      <div class="wrap split flip">
+        <div class="s-copy">
+          <p class="eyebrow rv">Tone control</p>
+          <h2 class="rv" style="--d:.06s">One thought,<br>six ways to say it.</h2>
+          <p class="lede rv" style="--d:.12s">Wrote it blunt? Ship it polite. Shre rewrites what you typed — or dictated — in <strong>Neutral, Formal, Professional, Friendly, Casual, or Concise</strong>, without changing what you meant. Tap a tone below to try it.</p>
+        </div>
+        <div class="s-media">
+          <div class="tone-card rv" style="--d:.15s">
+            <div class="tone-chips" id="toneChips" role="group" aria-label="Choose a tone"></div>
+            <div class="tone-out"><p id="toneText" aria-live="polite"></p></div>
+            <p class="tone-src">you said: <em>"cant make the 4pm need to push our call"</em></p>
+          </div>
+        </div>
       </div>
-      <div class="faq reveal">
-        <details>
-          <summary>Why isn't it on Google Play?</summary>
-          <p class="a">Shre Keyboard is in private beta. While it is, we ship the APK directly from GitHub Releases so new builds reach testers the moment they're published, without store review lag.</p>
-        </details>
-        <details>
-          <summary>Is installing an APK outside the Play Store safe?</summary>
-          <p class="a">Sideloading is only as safe as the source. The official APK is published in exactly one place — this repository's GitHub Releases, by Nirlab Inc. Download it only from there. The "install unknown apps" prompt you'll see is Android's normal check for any app installed outside Google Play, not a warning specific to this app.</p>
-        </details>
-        <details>
-          <summary>Does it work offline?</summary>
-          <p class="a">Yes. Typing and on-device dictation work with no connection, and your personal vocabulary lives on the phone. AI cleanup, Smart Compose, translation, and Ask Shre need a network connection.</p>
-        </details>
-        <details>
-          <summary>What happens to my voice audio?</summary>
-          <p class="a">Voice typing starts with on-device recognition, and audio is not recorded or stored. The <a href="https://nirlabinc.github.io/shre-keyboard/privacy-policy.html">privacy policy</a> is the authoritative statement on data handling — it's short, and worth the two minutes.</p>
-        </details>
-        <details>
-          <summary>Which devices does it support?</summary>
-          <p class="a">Any Android phone or tablet on Android 8.0 or newer. On iOS, the keyboard is in internal testing ahead of a TestFlight beta.</p>
-        </details>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ============ FINAL CTA ============ -->
-  <section class="fin" aria-labelledby="fin-h">
-    <div class="wrap">
-      <h2 id="fin-h" class="reveal">Your thumbs deserve the day off.</h2>
-      <div class="hero-ctas reveal">
-        <a class="btn btn-primary" href="https://github.com/RapidInfosoft/shre-keyboard-releases/releases/download/latest/shre-keyboard-latest.apk" aria-label="Download Shre Keyboard APK for Android">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M4 19h16"/></svg>
-          Download for Android
-        </a>
-        <a class="btn btn-ghost" href="https://github.com/RapidInfosoft/shre-keyboard-releases/releases">All releases</a>
+    <!-- ================= 3 · NOTES → ACTIONS ================= -->
+    <section class="section">
+      <div class="wrap split">
+        <div class="s-copy">
+          <p class="eyebrow rv">Notes → Send to Shre</p>
+          <h2 class="rv" style="--d:.06s">Your rambling voice memo, turned into work that's done.</h2>
+          <p class="lede rv" style="--d:.12s">Record a thought on the go. Shre writes the <strong>TL;DR</strong>, pulls out the <strong>action items</strong>, and — this is the part no other keyboard does — <strong>"Send to Shre"</strong> executes them: a CRM task, a drafted email, a calendar entry. Your keyboard stops being where work piles up and starts being where it gets done.</p>
+        </div>
+        <div class="s-media">
+          <div class="note-card rv" style="--d:.15s">
+            <div class="note-head"><span class="mic-dot"><span class="mic-ico"></span></span> Voice note · 0:41</div>
+            <div class="tldr"><b>TL;DR</b>Inventory sync is slipping — Maya needs the vendor price list before Friday's order goes in.</div>
+            <div class="ai-list" id="aiList">
+              <div class="ai"><span class="what">Create task: chase vendor price list<small>CRM · assigned to you</small></span><button class="send-btn" data-done="Task created">Send to Shre</button></div>
+              <div class="ai"><span class="what">Email Maya the current vendor list<small>Draft for your review</small></span><button class="send-btn" data-done="Draft ready">Send to Shre</button></div>
+              <div class="ai"><span class="what">Friday 9:00 AM — place the order<small>Calendar</small></span><button class="send-btn" data-done="Added">Send to Shre</button></div>
+            </div>
+            <p class="mock-note">Interactive mockup — actions here are simulated.</p>
+          </div>
+        </div>
       </div>
-      <p class="hero-meta reveal">Android 8.0+ &middot; private beta &middot; proprietary software by Nirlab Inc.</p>
-    </div>
-  </section>
-</main>
+    </section>
 
-<footer class="site-footer">
-  <div class="wrap">
-    <div class="foot-row">
-      <span class="brand"><span class="brand-mark" aria-hidden="true">S</span>Shre&nbsp;Keyboard</span>
-      <nav class="foot-links" aria-label="Footer">
-        <a href="https://nirlabinc.github.io/shre-keyboard/privacy-policy.html">Privacy policy</a>
-        <a href="https://github.com/RapidInfosoft/shre-keyboard-releases/releases">Releases</a>
-        <a href="mailto:info@rapidinfosoft.com">Contact</a>
-      </nav>
+    <!-- ================= 4 · PRIVACY ================= -->
+    <section class="section tint" style="text-align:center">
+      <div class="wrap">
+        <p class="eyebrow rv" style="justify-content:center">Privacy</p>
+        <h2 class="rv" style="--d:.06s">Your voice never leaves your phone.</h2>
+        <p class="lede rv" style="--d:.12s;margin-left:auto;margin-right:auto">Speech recognition runs <strong>on-device</strong>. Only the recognized text goes to Shre's AI for cleanup — the audio itself has nowhere to go, because it's never sent anywhere.</p>
+
+        <div class="pv rv" style="--d:.18s">
+          <div class="pv-phone" style="text-align:left">
+            <span class="pv-tag">Your phone</span>
+            <div class="pv-node"><span class="wave-mini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Your voice<small>captured by the mic</small></span></div>
+            <div class="pv-down" aria-hidden="true"></div>
+            <div class="pv-node"><span class="keycap" style="width:26px;height:26px;font-size:11px" aria-hidden="true">S</span><span>On-device speech recognition<small>audio processed locally</small></span></div>
+            <span class="pv-lock"><i aria-hidden="true"></i> audio stays here — always</span>
+          </div>
+          <div class="pv-bridge" aria-hidden="true"><span class="ln"></span><span class="chip">text only →</span></div>
+          <div class="pv-cloud">
+            <b>Shre AI</b>
+            <span>cleanup · punctuation · tone · actions</span>
+          </div>
+        </div>
+
+        <div class="pv-points" style="text-align:left">
+          <div class="pv-pt rv" style="--d:.1s"><b>No keystroke logging</b>What you type is yours. Full stop.</div>
+          <div class="pv-pt rv" style="--d:.18s"><b>No trackers</b>No ad SDKs, no analytics brokers riding along.</div>
+          <div class="pv-pt rv" style="--d:.26s"><b>Works offline</b>Core typing doesn't need a connection at all.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 5 · LANGUAGES ================= -->
+    <section class="section">
+      <div class="wrap" style="text-align:center">
+        <p class="eyebrow rv" style="justify-content:center">50+ languages · 23 scripts</p>
+        <h2 class="rv" style="--d:.06s">Type in the language you think in.</h2>
+        <p class="lede rv" style="--d:.12s;margin-left:auto;margin-right:auto">Dictate in Hindi, text in Tamil, email in English — one keyboard. Type phonetically in Latin letters and Shre transliterates into <strong>23 scripts</strong> as you go.</p>
+      </div>
+
+      <div class="lang-strip rv" style="--d:.15s;margin-top:48px" aria-label="Sample of supported languages">
+        <div class="lang-track lt1" id="langRow1"></div>
+      </div>
+      <div class="lang-strip rv" style="--d:.2s">
+        <div class="lang-track lt2" id="langRow2"></div>
+      </div>
+
+      <div class="wrap">
+        <div class="translit rv" style="--d:.2s">
+          <span class="in">namaste</span><span class="arr" aria-hidden="true">⟶</span><span class="out" lang="hi">नमस्ते</span>
+          <span class="in">vanakkam</span><span class="arr" aria-hidden="true">⟶</span><span class="out" lang="ta">வணக்கம்</span>
+        </div>
+        <div class="type-pts">
+          <div class="pv-pt rv" style="--d:.1s"><b>Adaptive layouts</b>The layout reshapes for the field — email, URL, number, search.</div>
+          <div class="pv-pt rv" style="--d:.18s"><b>AI suggestion strip</b>Completions that finish your sentence, not just your word.</div>
+          <div class="pv-pt rv" style="--d:.26s"><b>Transliteration built in</b>Hindi, Arabic, Tamil and 20 more scripts from phonetic typing.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 6 · POLISH (coming soon) ================= -->
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="polish rv">
+          <div>
+            <span class="soon">Coming soon · opt-in</span>
+            <h3>Shre Polish</h3>
+            <p>Grammar and spelling fixes as you type, plus one-tap formatting — turn a paragraph into a bullet list, a breakdown, or a task list. Opt-in, and off by default.</p>
+          </div>
+          <div class="polish-chips" aria-hidden="true">
+            <span class="pchip">Fix grammar &amp; spelling</span>
+            <span class="pchip">• Bullet list</span>
+            <span class="pchip">☐ Task list</span>
+            <span class="pchip">≡ Breakdown</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 7 · DOWNLOAD ================= -->
+    <section class="section tint has-aura" id="download">
+      <div class="aura soft" aria-hidden="true"><i class="a1"></i><i class="a2"></i></div>
+      <div class="wrap" style="text-align:center">
+        <p class="eyebrow rv" style="justify-content:center">Private beta</p>
+        <h2 class="rv" style="--d:.06s">Put Shre on your phone.</h2>
+        <p class="lede rv" style="--d:.12s;margin-left:auto;margin-right:auto">The Android beta is live today. iOS is next — join the TestFlight waitlist and we'll email you the invite.</p>
+
+        <div class="dl-grid" style="text-align:left">
+          <div class="dl-card primary rv" style="--d:.1s">
+            <h3>Android — available now</h3>
+            <p class="sub">Install the beta APK, set Shre as your keyboard, and start talking.</p>
+            <a class="btn btn-primary" href="https://github.com/RapidInfosoft/shre-keyboard-releases/releases/download/latest/shre-keyboard-latest.apk">Download Android beta (.apk)</a>
+            <p class="dl-fine">Android 8.0+ · sideload install — your browser may ask you to allow it</p>
+          </div>
+          <div class="dl-card rv" style="--d:.2s">
+            <h3>iOS — TestFlight waitlist</h3>
+            <p class="sub">The keyboard extension is in the works. First invites go to the waitlist — and inviting friends moves you up the line.</p>
+            <button class="btn btn-ghost" type="button" data-wl-open>Join the waitlist</button>
+            <p class="dl-fine">No spam — one email when your invite is ready.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- waitlist modal — POSTs to https://keyboard.shre.ai/v1/keyboard/waitlist -->
+  <div class="wl-bd" id="wlBd" role="dialog" aria-modal="true" aria-labelledby="wlTitle" hidden>
+    <div class="wl-modal wl-modal-wrap">
+      <button class="wl-x" type="button" id="wlClose" aria-label="Close">✕</button>
+      <div id="wlStep1">
+        <h3 id="wlTitle">Join the iOS waitlist</h3>
+        <p class="sub">Drop your email — you'll get one message when your TestFlight invite is ready. Invite friends after joining to move up the line.</p>
+        <form class="wl-form" id="wlForm">
+          <label class="sr" for="wlEmail">Email address</label>
+          <input id="wlEmail" type="email" required placeholder="you@example.com" autocomplete="email">
+          <button class="btn btn-primary" type="submit" id="wlSubmit">Join</button>
+        </form>
+        <p class="wl-err" id="wlErr" role="alert" hidden>Couldn't reach the waitlist right now — email us at <a href="mailto:info@rapidinfosoft.com">info@rapidinfosoft.com</a> and we'll add you.</p>
+      </div>
+      <div class="wl-done" id="wlDone" hidden>
+        <b>You're on the list.</b>
+        <p>We'll email you a confirmation now, and your TestFlight invite when it's ready.</p>
+      </div>
     </div>
-    <p class="foot-legal">&copy; 2026 Nirlab Inc. All rights reserved. Shre Keyboard is proprietary software; source code lives in a private repository — this site and repository exist for distribution.</p>
   </div>
-</footer>
+
+  <footer class="footer">
+    <div class="wrap foot-in">
+      <div class="foot-brand">
+        <span class="keycap brand" aria-hidden="true">S</span>
+        <span>Shre Keyboard<small>a Nirlab Inc product</small></span>
+      </div>
+      <nav class="foot-links" aria-label="Footer">
+        <!-- Privacy Policy: current store-registered URL — swap to the rewritten legal pages once counsel-approved -->
+        <a href="https://nirlabinc.github.io/shre-keyboard/privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a>
+        <a href="https://github.com/RapidInfosoft/shre-keyboard-releases" target="_blank" rel="noopener">Support</a>
+        <a href="#download">Download</a>
+      </nav>
+      <p class="foot-legal">© 2026 Nirlab Inc. · Private beta</p>
+    </div>
+  </footer>
+</div>
 
 <script>
-(function () {
-  var d = document.documentElement;
+(function(){
+  "use strict";
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var $ = function(s){ return document.querySelector(s); };
 
-  // Theme toggle (persisted; respects OS preference until user chooses)
-  var btn = document.getElementById('themeToggle');
-  function currentTheme() {
-    var t = d.getAttribute('data-theme');
-    if (t) return t;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  /* ---------- nav shrink ---------- */
+  var nav = $("#nav");
+  var onScroll = function(){ nav.classList.toggle("scrolled", window.scrollY > 40); };
+  window.addEventListener("scroll", onScroll, {passive:true});
+  onScroll();
+
+  /* ---------- scroll reveals ---------- */
+  var revealed = document.querySelectorAll(".rv");
+  if ("IntersectionObserver" in window){
+    var ro = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){ e.target.classList.add("in"); ro.unobserve(e.target); }
+      });
+    }, {rootMargin:"0px 0px -12% 0px", threshold:0.05});
+    revealed.forEach(function(el){ ro.observe(el); });
+  } else {
+    revealed.forEach(function(el){ el.classList.add("in"); });
   }
-  btn.addEventListener('click', function () {
-    var next = currentTheme() === 'dark' ? 'light' : 'dark';
-    d.setAttribute('data-theme', next);
-    try { localStorage.setItem('shre-theme', next); } catch (e) {}
+
+  /* ---------- keyboard mockup ---------- */
+  var kb = $("#kb");
+  function row(cls){ var d=document.createElement("div"); d.className="kb-row"+(cls?" "+cls:""); kb.appendChild(d); return d; }
+  function key(parent,label,cls){
+    var k=document.createElement("div"); k.className="key"+(cls?" "+cls:"");
+    if (label==="MIC"){ k.innerHTML='<span class="mic-ico"></span>'; } else { k.textContent=label; }
+    parent.appendChild(k); return k;
+  }
+  var r1=row(); "qwertyuiop".split("").forEach(function(c){ key(r1,c); });
+  var r2=row("r2"); "asdfghjkl".split("").forEach(function(c){ key(r2,c); });
+  var r3=row(); key(r3,"⇧","mod"); "zxcvbnm".split("").forEach(function(c){ key(r3,c); }); key(r3,"⌫","mod");
+  var r4=row(); key(r4,"?123","mod"); key(r4,"MIC","mic-key"); key(r4,"S H R E","space"); key(r4,".","mod"); key(r4,"↵","mod");
+
+  /* ---------- waveform canvas (colors come from theme tokens) ---------- */
+  var canvas = $("#wave"), ctx = canvas.getContext("2d");
+  var wave = { target: 0, cur: 0 }, t = 0, rafId = null, heroVisible = true;
+  var grad = null;
+  function sizeCanvas(){
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth || 160, h = 34;
+    canvas.width = Math.max(1, Math.round(w*dpr)); canvas.height = Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    var cs = getComputedStyle(canvas);
+    var ca = (cs.getPropertyValue("--wave-a")||"").trim() || "hsl(348 78% 59%)";
+    var cb = (cs.getPropertyValue("--wave-b")||"").trim() || "hsl(18 85% 62%)";
+    grad = ctx.createLinearGradient(0,0,w,0);
+    grad.addColorStop(0,ca);
+    grad.addColorStop(1,cb);
+  }
+  function drawFrame(amp){
+    var w = canvas.clientWidth || 160, h = 34, mid = h/2;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = grad;
+    var n = Math.max(18, Math.floor(w/7));
+    for (var i=0;i<n;i++){
+      var x = i*(w/n)+2;
+      var center = 1 - Math.abs(i-n/2)/(n/2);          /* bias tall bars to middle */
+      var s = Math.sin(t*0.13 + i*0.62)*0.5 + 0.5;
+      var s2 = Math.sin(t*0.07 + i*1.7)*0.5 + 0.5;
+      var hh = 2 + (s*0.7 + s2*0.3) * 24 * amp * (0.35 + 0.65*center);
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, mid-hh/2, 3, hh, 2); else ctx.rect(x, mid-hh/2, 3, hh);
+      ctx.fill();
+    }
+  }
+  function loop(){
+    wave.cur += (wave.target - wave.cur) * 0.07;
+    t++;
+    drawFrame(Math.max(wave.cur, 0.08));
+    rafId = (heroVisible && !reduce) ? requestAnimationFrame(loop) : null;
+  }
+  sizeCanvas();
+  window.addEventListener("resize", function(){ sizeCanvas(); if (reduce) drawFrame(0.5); }, {passive:true});
+
+  /* theme changes: viewer toggle stamps data-theme on <html>; OS may flip the media query */
+  function onThemeChange(){ sizeCanvas(); if (reduce || !rafId) drawFrame(reduce ? 0.5 : Math.max(wave.cur, 0.08)); }
+  var mqDark = window.matchMedia("(prefers-color-scheme: dark)");
+  if (mqDark.addEventListener) mqDark.addEventListener("change", onThemeChange);
+  else if (mqDark.addListener) mqDark.addListener(onThemeChange);
+  if ("MutationObserver" in window){
+    new MutationObserver(onThemeChange).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+  }
+
+  /* ---------- hero demo timeline ---------- */
+  var stage = $("#demoStage"), phone = $("#phone"), rawText = $("#rawText"), waveLabel = $("#waveLabel");
+  var task1 = $("#task1"), task2 = $("#task2");
+  var WORDS = "ok remind me to call the supplier tomorrow at ten and send priya the updated invoice".split(" ");
+  var timers = [];
+  function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+  function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+
+  function setStage(name){ stage.className = "demo-stage " + name; }
+  function cycle(){
+    if (!heroVisible) return;
+    /* phase 1 — listening */
+    setStage("stage-listen");
+    phone.classList.add("listening");
+    waveLabel.textContent = "Listening…";
+    wave.target = 1;
+    task1.classList.remove("done"); task2.classList.remove("done");
+    rawText.textContent = "";
+    WORDS.forEach(function(w,i){
+      later(function(){
+        var s = document.createElement("span");
+        s.className = "w"; s.textContent = (i?" ":"") + w;
+        rawText.appendChild(s);
+      }, 350 + i*165);
+    });
+    /* phase 2 — snap to clean */
+    later(function(){
+      setStage("stage-clean");
+      phone.classList.remove("listening");
+      waveLabel.textContent = "Cleaned";
+      wave.target = 0.12;
+    }, 3600);
+    /* phase 3 — tasks */
+    later(function(){ setStage("stage-tasks"); waveLabel.textContent = "2 actions"; }, 5700);
+    later(function(){ task1.classList.add("done"); }, 6200);
+    later(function(){ task2.classList.add("done"); }, 6550);
+    /* loop */
+    later(cycle, 8600);
+  }
+
+  if (reduce){
+    /* static end-state: clean sentence + checked tasks, no loop */
+    setStage("stage-static");
+    task1.classList.add("done"); task2.classList.add("done");
+    waveLabel.textContent = "On-device";
+    drawFrame(0.5);
+  } else if ("IntersectionObserver" in window){
+    var ho = new IntersectionObserver(function(entries){
+      var vis = entries[0].isIntersecting;
+      if (vis && !heroVisible){ heroVisible = true; if (!rafId) rafId = requestAnimationFrame(loop); cycle(); }
+      else if (!vis && heroVisible){ heroVisible = false; clearTimers(); phone.classList.remove("listening"); }
+      else if (vis && heroVisible && !rafId){ rafId = requestAnimationFrame(loop); }
+    }, {threshold:0.25});
+    ho.observe(phone);
+    rafId = requestAnimationFrame(loop);
+    cycle();
+  } else {
+    rafId = requestAnimationFrame(loop);
+    cycle();
+  }
+
+  /* ---------- tone demo ---------- */
+  var TONES = [
+    ["Neutral","I can't make our 4 PM call today. Can we reschedule?"],
+    ["Formal","I regret that I am unavailable for our 4 PM call today; may we arrange an alternative time?"],
+    ["Professional","I'm unable to make our 4 PM call today — could we reschedule for later this week?"],
+    ["Friendly","Hey! 4 PM isn't going to work today — mind if we push our call?"],
+    ["Casual","gonna have to bail on the 4pm, can we move it?"],
+    ["Concise","Can't make 4 PM. Reschedule?"]
+  ];
+  var chipsBox = $("#toneChips"), toneText = $("#toneText");
+  var toneIdx = 0, toneAuto = null, toneManual = false;
+  function renderTone(i){
+    toneIdx = i;
+    Array.prototype.forEach.call(chipsBox.children, function(btn, j){
+      btn.setAttribute("aria-pressed", j===i ? "true" : "false");
+    });
+    toneText.classList.remove("swap");
+    void toneText.offsetWidth;
+    toneText.textContent = TONES[i][1];
+    if (!reduce) toneText.classList.add("swap");
+  }
+  TONES.forEach(function(t, i){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "tchip"; b.textContent = t[0];
+    b.setAttribute("aria-pressed","false");
+    b.addEventListener("click", function(){
+      toneManual = true;
+      if (toneAuto){ clearInterval(toneAuto); toneAuto = null; }
+      renderTone(i);
+    });
+    chipsBox.appendChild(b);
+  });
+  renderTone(2); /* start on Professional */
+  if (!reduce && "IntersectionObserver" in window){
+    var toneSeen = new IntersectionObserver(function(entries){
+      if (entries[0].isIntersecting && !toneManual && !toneAuto){
+        toneAuto = setInterval(function(){ renderTone((toneIdx+1)%TONES.length); }, 2800);
+      } else if (!entries[0].isIntersecting && toneAuto){
+        clearInterval(toneAuto); toneAuto = null;
+      }
+    }, {threshold:0.4});
+    toneSeen.observe(chipsBox);
+  }
+
+  /* ---------- send-to-shre mock ---------- */
+  document.querySelectorAll(".send-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var done = document.createElement("span");
+      done.className = "sent";
+      done.textContent = btn.getAttribute("data-done");
+      btn.replaceWith(done);
+    });
   });
 
-  // Header border on scroll
-  var header = document.querySelector('.site-header');
-  var onScroll = function () { header.classList.toggle('scrolled', window.scrollY > 8); };
-  onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
-
-  // Scroll reveals — once, per element
-  var reveals = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-    reveals.forEach(function (el) { io.observe(el); });
-  } else {
-    reveals.forEach(function (el) { el.classList.add('in'); });
+  /* ---------- language chips ---------- */
+  var L1 = [["नमस्ते","Hindi"],["مرحبا","Arabic"],["வணக்கம்","Tamil"],["こんにちは","Japanese"],["안녕하세요","Korean"],["你好","Chinese"],["Здравствуйте","Russian"],["Γειά σου","Greek"],["שלום","Hebrew"],["สวัสดี","Thai"],["Hola","Spanish"],["Bonjour","French"]];
+  var L2 = [["হ্যালো","Bengali"],["કેમ છો","Gujarati"],["ਸਤ ਸ੍ਰੀ ਅਕਾਲ","Punjabi"],["నమస్కారం","Telugu"],["ನಮಸ್ಕಾರ","Kannada"],["നമസ്കാരം","Malayalam"],["Merhaba","Turkish"],["Olá","Portuguese"],["Hallo","German"],["Xin chào","Vietnamese"],["Ciao","Italian"],["Cześć","Polish"]];
+  function langSet(list, dup){
+    var s = document.createElement("div");
+    s.className = "lang-set" + (dup ? " dup" : "");
+    if (dup) s.setAttribute("aria-hidden","true");
+    list.forEach(function(l){
+      var c = document.createElement("span");
+      c.className = "lchip";
+      c.innerHTML = "<b></b><span></span>";
+      c.firstChild.textContent = l[0];
+      c.lastChild.textContent = l[1];
+      s.appendChild(c);
+    });
+    return s;
   }
+  var row1 = $("#langRow1"), row2 = $("#langRow2");
+  row1.appendChild(langSet(L1,false)); row1.appendChild(langSet(L1,true));
+  row2.appendChild(langSet(L2,false)); row2.appendChild(langSet(L2,true));
 
-  // Waveform: animate only while visible, and never under reduced motion
-  var wave = document.getElementById('wave');
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (wave && 'IntersectionObserver' in window && !reduced.matches) {
-    var wio = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { wave.classList.toggle('playing', e.isIntersecting); });
-    }, { threshold: 0.2 });
-    wio.observe(wave);
+  /* ---------- waitlist modal ---------- */
+  var wlBd = $("#wlBd"), wlForm = $("#wlForm"), wlDone = $("#wlDone"),
+      wlStep1 = $("#wlStep1"), wlEmail = $("#wlEmail"), wlClose = $("#wlClose");
+  var wlLastFocus = null;
+  function wlOpen(){
+    wlLastFocus = document.activeElement;
+    wlBd.hidden = false;
+    requestAnimationFrame(function(){ wlBd.classList.add("open"); });
+    setTimeout(function(){ if (!wlStep1.hidden) wlEmail.focus(); }, 120);
+    document.addEventListener("keydown", wlKey);
   }
+  function wlHide(){
+    wlBd.classList.remove("open");
+    document.removeEventListener("keydown", wlKey);
+    setTimeout(function(){ wlBd.hidden = true; }, 250);
+    if (wlLastFocus && wlLastFocus.focus) wlLastFocus.focus();
+  }
+  function wlKey(e){ if (e.key === "Escape") wlHide(); }
+  document.querySelectorAll("[data-wl-open]").forEach(function(btn){
+    btn.addEventListener("click", wlOpen);
+  });
+  wlClose.addEventListener("click", wlHide);
+  wlBd.addEventListener("click", function(e){ if (e.target === wlBd) wlHide(); });
+  var wlErr = $("#wlErr"), wlSubmit = $("#wlSubmit");
+  wlForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    if (wlSubmit.disabled) return;
+    wlSubmit.disabled = true;
+    wlSubmit.textContent = "Joining…";
+    wlErr.hidden = true;
+    fetch("https://keyboard.shre.ai/v1/keyboard/waitlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: wlEmail.value.trim(),
+        lang: navigator.language,
+        source: "landing",
+        website: ""
+      })
+    }).then(function(res){
+      if (!res.ok) throw new Error("waitlist HTTP " + res.status);
+      wlStep1.hidden = true;
+      wlDone.hidden = false;
+    }).catch(function(){
+      wlErr.hidden = false;
+    }).then(function(){
+      wlSubmit.disabled = false;
+      wlSubmit.textContent = "Join";
+    });
+  });
 })();
 </script>
 </body>
