@@ -22,9 +22,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare versioned site
+        shell: bash
+        run: |
+          set -euo pipefail
+          SITE_VERSION="pages-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          rm -rf dist
+          mkdir -p dist
+          cp -R .nojekyll endpoint.json fonts index.html privacy-policy.html README.md dist/
+          sed -i "s/%SHRE_SITE_VERSION%/${SITE_VERSION}/g; s/%SHRE_SITE_COMMIT%/${GITHUB_SHA}/g" dist/index.html
+          cat > dist/site-version.json <<JSON
+          {
+            "version": "${SITE_VERSION}",
+            "commit": "${GITHUB_SHA}",
+            "deployedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "source": "github-pages"
+          }
+          JSON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v4
